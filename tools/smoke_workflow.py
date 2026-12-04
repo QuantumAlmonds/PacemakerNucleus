@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-MODEL = Path(__file__).resolve().parents[1] / "pacemakernucleus_3D_code"
+MODEL = Path(__file__).resolve().parents[1] / "network_simulation"
 sys.path.insert(0, str(MODEL))
 from Iteration import Iteration
 from Iteration_Follow import Iteration as Follow

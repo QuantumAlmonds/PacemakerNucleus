@@ -1,5 +1,5 @@
 PYTHON ?= .venv/bin/python
-MODEL_DIR := pacemakernucleus_3D_code
+MODEL_DIR := network_simulation
 SIDE ?= 32
 
 .PHONY: test benchmark

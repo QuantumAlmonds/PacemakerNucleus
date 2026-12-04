@@ -8,7 +8,7 @@ location on shared storage.
 
 ```bash
 export PACEMAKER_ROOT="/scratch/$USER/pacemaker/run-01"
-submit() { python pacemakernucleus_3D_code/workflow.py "$@"; }
+submit() { python network_simulation/workflow.py "$@"; }
 submit init --receipt run/init.json
 submit split --input-receipt run/init.json --splits 8 --receipt run/split.json
 submit work --input-receipt run/split.json

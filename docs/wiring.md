@@ -29,5 +29,5 @@ One additional fresh-process replay of the first saved edge at the first endpoin
 returned the same negative sentinel. Reproduce with the full NEURON environment:
 
 ```bash
-.venv/bin/python pacemakernucleus_3D_code/wiring_experiment.py --output build/wiring
+.venv/bin/python network_simulation/wiring_experiment.py --output build/wiring
 ```

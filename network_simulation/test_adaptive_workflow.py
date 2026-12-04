@@ -20,7 +20,7 @@ class WorkflowTests(unittest.TestCase):
         from interval_grid import Refinement, Surface
 
         # Protocol 0 GLOBAL records store the defining module and class by name.
-        for module in ("adaptive_grid", "pacemakernucleus_3D_code.adaptive_grid"):
+        for module in ("adaptive_grid", "network_simulation.adaptive_grid", "pacemakernucleus_3D_code.adaptive_grid"):
             for cls in (Refinement, Surface):
                 record = f"c{module}\n{cls.__name__}\n.".encode("ascii")
                 self.assertIs(pickle.loads(record), cls)

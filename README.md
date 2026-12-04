@@ -48,10 +48,10 @@ fixed across three coordinates.
 | --- | --- |
 | [Adaptive grid](interval_grid/) | NumPy implementation of interval bisection and surface following |
 | [Grid tests](interval_grid/test_grid.py) and [circle example](interval_grid/circle_example.py) | Exercise the grid with analytic fields and NumPy |
-| [Network](pacemakernucleus_3D_code/network.py) and [detector](pacemakernucleus_3D_code/oscillation.py) | NEURON simulation and oscillation classification |
+| [Network](network_simulation/network.py) and [detector](network_simulation/oscillation.py) | NEURON simulation and oscillation classification |
 | [Cluster workflow](docs/discovery-workflow.md) | Discovery setup, Slurm job sequence, checkpoints, and plotting |
-| [Workflow tests](pacemakernucleus_3D_code/test_adaptive_workflow.py) | Checkpoint and simulation regression tests |
-| [Benchmark](pacemakernucleus_3D_code/benchmark_grid.py) | Compare grid operations against the original implementation |
+| [Workflow tests](network_simulation/test_adaptive_workflow.py) | Checkpoint and simulation regression tests |
+| [Benchmark](network_simulation/benchmark_grid.py) | Compare grid operations against the original implementation |
 | [Network analysis](analysis/) | Exploratory analysis and plotting scripts |
 
 ## Local Python environment and grid benchmarks
@@ -63,7 +63,7 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 mkdir -p .venv/share/pacemaker
-(cd .venv/share/pacemaker && nrnivmodl ../../../pacemakernucleus_3D_code/HalfGap.mod)
+(cd .venv/share/pacemaker && nrnivmodl ../../../network_simulation/HalfGap.mod)
 ```
 
 The setup commands use Python 3.13.2. To confirm the interpreter, run `.venv/bin/python --version`. Set `PACEMAKER_ROOT` to select the directory for simulation checkpoints. The default is the original Discovery scratch directory.
@@ -84,7 +84,7 @@ replications, peak memory, output checks, and limits of the dense-index heuristi
 Run a small archived workload on any full Git clone:
 
 ```bash
-.venv/bin/python pacemakernucleus_3D_code/benchmark_grid.py --fixture examples/fixtures/coarse-grid.json
+.venv/bin/python network_simulation/benchmark_grid.py --fixture examples/fixtures/coarse-grid.json
 ```
 
 The fixture includes 80 archived measurements and their provenance. Benchmarks

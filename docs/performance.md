@@ -22,10 +22,10 @@ benchmark from the README. The large archived pickle is external to the clean
 clone; use a trusted copy of the named checkpoint for that run.
 
 ```bash
-python pacemakernucleus_3D_code/benchmark_grid.py --checkpoint "$CHECKPOINT" --output build/archive.json
-python pacemakernucleus_3D_code/benchmark_grid.py --stage bisection --side 160 --output build/bisection.json
-python pacemakernucleus_3D_code/benchmark_grid.py --stage following --side 128 --output build/following.json
-python pacemakernucleus_3D_code/benchmark_index.py --output build/index.json
+python network_simulation/benchmark_grid.py --checkpoint "$CHECKPOINT" --output build/archive.json
+python network_simulation/benchmark_grid.py --stage bisection --side 160 --output build/bisection.json
+python network_simulation/benchmark_grid.py --stage following --side 128 --output build/following.json
+python network_simulation/benchmark_index.py --output build/index.json
 ```
 
 The harness uses three baseline runs and five optimized runs by default. Large
