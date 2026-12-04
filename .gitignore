@@ -9,6 +9,9 @@ __pycache__/
 slurm-*.out
 
 # Native compiler output from local NEURON builds
+/network_simulation/x86_64/
+/network_simulation/arm64/
+/network_simulation/aarch64/
 *.o
 *.dylib
 *.so

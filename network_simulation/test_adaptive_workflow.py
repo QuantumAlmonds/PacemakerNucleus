@@ -2,6 +2,8 @@
 from pathlib import Path
 import os
 import pickle
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -16,6 +18,13 @@ from split_batch import collect_results, write_pickle
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_network_import_from_checkout_root(self):
+        subprocess.run(
+            [sys.executable, "-E", "-c", "from network_simulation.network import network_func"],
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
+        )
+
     def test_historical_grid_class_paths(self):
         from interval_grid import Refinement, Surface
 

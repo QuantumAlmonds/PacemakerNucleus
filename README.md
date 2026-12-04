@@ -2,6 +2,8 @@
 
 This project maps the boundary of sustained oscillations in a simulated neural network. Interval bisection refines the grid where neighboring samples differ in sign. Surface following extends that boundary at the final grid resolution.
 
+On the archived iteration-5 workload, **interval bisection ran 948× faster and surface following ran 255× faster** than the original implementation. These timings cover the grid calculations after simulation results are available. [Benchmark measurements and output checks](docs/performance.md)
+
 ## Try the grid in one minute
 
 With Python 3.9–3.13 and Make available, run these commands from the checkout.
@@ -38,9 +40,7 @@ boundary therefore describes the observed classifications under that sampling
 procedure. A label change alone cannot establish a parameter threshold for a
 particular fixed network or estimate an oscillation probability. The fastest-cell
 rule and tolerance are operational choices inherited from the detector; their
-biological calibration is undocumented. A [paired wiring experiment](docs/wiring.md)
-examines the sensitivity of one archived crossing by holding each wiring realization
-fixed across three coordinates.
+biological calibration is undocumented. For one archived crossing, we held each of ten wiring realizations fixed while varying the potassium reversal potential. At −100 and −87.5 mV, none met the oscillation criterion. At −75 mV, all ten did. This check covers one edge of the parameter grid. [Paired wiring experiment](docs/wiring.md)
 
 ### Cross-sections of the oscillation boundary
 

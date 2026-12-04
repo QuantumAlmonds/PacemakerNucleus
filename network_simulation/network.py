@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 from numpy.typing import NDArray
 import numpy as np
 
@@ -10,8 +10,14 @@ from math import sin, cos, pi
 import random as rdm
 
 from neuron import h
-import PN_Modeling as pnm
-from oscillation import oscillation_frequency
+
+if not TYPE_CHECKING and __package__:
+    from . import PN_Modeling as pnm
+    from .oscillation import oscillation_frequency
+else:
+    # Historical cluster workers import this file as the top-level module network.
+    import PN_Modeling as pnm
+    from oscillation import oscillation_frequency
 
 
 class TopologySampler(Protocol):
