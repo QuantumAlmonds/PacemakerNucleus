@@ -8,4 +8,4 @@
 module load neuron/develop
 source activate neuron-develop
 
-mpirun -n 128 python sim_network_split.py $SLURM_ARRAY_TASK_ID 5 $SLURM_ARRAY_JOB_ID
+mpirun -n 128 python sim_network_split.py $SLURM_ARRAY_TASK_ID 5 $SLURM_ARRAY_JOB_ID "${1:-}"

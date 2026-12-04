@@ -7,7 +7,7 @@ if __name__ == '__main__':
     current_step = 0
     sim_name = "network_simulations"
     # Range of solution
-    sol_range = [[-150, -50], [0, 0.1], [0, 0.1]]
+    sol_range = [[-150, -50], [0, 0.2], [0, 0.2]]
     # Number of steps along the associated coordinates, must be integers
     num_div = [8, 6, 6]
     # File structure

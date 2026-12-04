@@ -187,10 +187,8 @@ def network_func(arr):
             heapq.heappush(pace_heap, (f_soma, ident, soma_voltages))
         else:
             heapq.heappush(relay_heap, (f_soma, ident, soma_voltages))
-    heapq.heapify(pace_heap)
-    heapq.heapify(relay_heap)
-    fastest_pace = pace_heap[-1]
-    fastest_relay = relay_heap[-1]
+    fastest_pace = max(pace_heap)
+    fastest_relay = max(relay_heap)
     print(f"fastest pace = {fastest_pace}")
     print(f"fastest relay = {fastest_relay}")
 

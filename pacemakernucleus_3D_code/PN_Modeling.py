@@ -8,6 +8,14 @@ import math
 import os
 import ast
 
+# The project environment keeps its locally compiled mechanism beside the venv.
+from pathlib import Path
+import sys
+import neuron
+
+mechanism_dir = Path(sys.prefix) / "share" / "pacemaker"
+if not hasattr(h, "HalfGap") and mechanism_dir.is_dir():
+    neuron.load_mechanisms(str(mechanism_dir))
 h.load_file("nrngui.hoc")
 
 
@@ -234,14 +242,14 @@ class PacemakerCell(object):
         self.axon_spike_times = h.Vector()
 
         self.soma_v.record(self.soma(self.soma_dx * (J-1) + (self.soma_dx / 2))._ref_v)
-        self.soma_v.record(self.soma(self.axon_dx * (M-1) + (self.axon_dx / 2))._ref_v)
+        self.axon_v.record(self.axon(self.axon_dx * (M-1) + (self.axon_dx / 2))._ref_v)
         self.time_vec.record(h._ref_t)
         self.soma_spike_detector = h.NetCon(self.soma(1)._ref_v, None,
                                             sec=self.soma)
-        self.soma_spike_detector.threshold = 10
+        self.soma_spike_detector.threshold = -25
         self.axon_spike_detector = h.NetCon(self.axon(1)._ref_v, None,
                                             sec=self.axon)
-        self.axon_spike_detector.threshold = 10
+        self.axon_spike_detector.threshold = -25
         self.soma_spike_detector.record(self.soma_spike_times)
         self.axon_spike_detector.record(self.axon_spike_times)
 
@@ -407,14 +415,14 @@ class RelayCell(object):
         self.axon_spike_times = h.Vector()
 
         self.soma_v.record(self.soma(self.soma_dx * (K-1) + (self.soma_dx / 2))._ref_v)
-        self.soma_v.record(self.soma(self.axon_dx * (N-1) + (self.axon_dx / 2))._ref_v)
+        self.axon_v.record(self.axon(self.axon_dx * (N-1) + (self.axon_dx / 2))._ref_v)
         self.time_vec.record(h._ref_t)
         self.soma_spike_detector = h.NetCon(self.soma(1)._ref_v, None,
                                             sec=self.soma)
-        self.soma_spike_detector.threshold = 10
+        self.soma_spike_detector.threshold = -25
         self.axon_spike_detector = h.NetCon(self.axon(1)._ref_v, None,
                                             sec=self.axon)
-        self.axon_spike_detector.threshold = 10
+        self.axon_spike_detector.threshold = -25
         self.soma_spike_detector.record(self.soma_spike_times)
         self.axon_spike_detector.record(self.axon_spike_times)
 
