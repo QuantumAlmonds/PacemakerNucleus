@@ -43,7 +43,7 @@ if __name__ == '__main__':
     print(f"Loaded {nodes.shape[0]} nodes")
     freqs = np.zeros(nodes.shape[0])
     for z, node in enumerate(nodes):
-        pc.submit(network_func, [node, z])
+        pc.submit(network_func, (node, z))
 
     while pc.working():
         frequency, idx = pc.pyret()

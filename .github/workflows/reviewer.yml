@@ -2,6 +2,9 @@ name: Reviewer checkout
 on: [push, pull_request]
 jobs:
   grid:
+    strategy:
+      matrix:
+        python: ['3.11', '3.13.2']
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -9,18 +12,22 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: python -m pip install numpy==2.0.2
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-grid.txt
       - run: make example grid-test PYTHON=python
+      - run: PYTHONPATH=pacemakernucleus_3D_code python -m unittest test_submission
       - run: python tools/check_links.py
       - run: python pacemakernucleus_3D_code/benchmark_grid.py --fixture examples/fixtures/coarse-grid.json --baseline-repeats 1 --repeats 1
   simulation:
+    strategy:
+      matrix:
+        python: ['3.11', '3.13.2']
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ matrix.python }}
       - run: |
           python -m venv .venv
           source .venv/bin/activate
@@ -29,3 +36,7 @@ jobs:
           (cd .venv/share/pacemaker && nrnivmodl ../../../pacemakernucleus_3D_code/HalfGap.mod)
           make test
           python tools/smoke_workflow.py
+      - if: matrix.python == '3.13.2'
+        run: |
+          .venv/bin/python -m pip install mypy==1.18.2
+          make typecheck

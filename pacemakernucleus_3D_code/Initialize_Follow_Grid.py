@@ -1,4 +1,6 @@
 """Initialize surface following from two successive refinement checkpoints."""
+from __future__ import annotations
+
 import sys
 
 from adaptive_grid import initialize_follow
@@ -7,7 +9,7 @@ from FileTree import FileTree
 from Iteration_Follow import Iteration
 
 
-def main(previous_selector, refined_selector, iteration=5):
+def main(previous_selector: str, refined_selector: str, iteration: int = 5) -> None:
     tree = FileTree()
     previous = load_checkpoint(tree.get_its_num_dir(0, iteration), previous_selector)
     refined = load_checkpoint(tree.get_its_num_dir(0, iteration + 1), refined_selector)

@@ -2,7 +2,7 @@ import pickle as pkl
 import numpy as np
 import matplotlib
 import matplotlib.pyplot as plt
-from matplotlib import cm
+from typing import cast
 from mpl_toolkits.mplot3d import Axes3D
 
 matplotlib.use('Agg')
@@ -14,14 +14,13 @@ if __name__ == '__main__':
     with open("results_pacemaker_variation.pkl", 'rb') as f:
         results_dict = pkl.load(f)
         fig = plt.figure()
-        cmap = cm.get_cmap('cool')
-        norm = cm.colors.Normalize(vmin=70, vmax=104)
-        ax = fig.add_subplot(111, projection='3d')
+        cmap = matplotlib.colormaps['cool']
+        ax = cast(Axes3D, fig.add_subplot(111, projection='3d'))
         for key in results_dict.keys():
             (ek, n_paces, n_rlys, n_p_p, n_p_r) = key
             freq, amp = results_dict[key]
             # Only care about EK, Freq, n_paces
-            ax.scatter(ek, n_paces, freq, c=[cmap(n_paces/87)], alpha='0.5')
+            ax.scatter(ek, n_paces, freq, c=[cmap(n_paces/87)], alpha=0.5)
         ax.view_init(elev=elev, azim=azim)
         ax.set_xlabel(r'$E_K$', fontsize='large')
         ax.set_ylabel('Pacemaker cell count', fontsize='large')
@@ -33,14 +32,13 @@ if __name__ == '__main__':
     with open("results_relay_variation.pkl", 'rb') as f:
         results_dict = pkl.load(f)
         fig = plt.figure()
-        cmap = cm.get_cmap('cool')
-        norm = cm.colors.Normalize(vmin=16, vmax=24)
-        ax = fig.add_subplot(111, projection='3d')
+        cmap = matplotlib.colormaps['cool']
+        ax = cast(Axes3D, fig.add_subplot(111, projection='3d'))
         for key in results_dict.keys():
             (ek, n_paces, n_rlys, n_p_p, n_p_r) = key
             freq, amp = results_dict[key]
             # Only care about EK, Freq, n_relays
-            ax.scatter(ek, n_rlys, freq, c=[cmap(n_rlys/20)], alpha='0.5')
+            ax.scatter(ek, n_rlys, freq, c=[cmap(n_rlys/20)], alpha=0.5)
         ax.view_init(elev=elev, azim=azim)
         ax.set_xlabel(r'$E_K$', fontsize='large')
         ax.set_ylabel('Relay cell count', fontsize='large')
@@ -51,14 +49,13 @@ if __name__ == '__main__':
     with open("results_p_p_variation.pkl", 'rb') as f:
         results_dict = pkl.load(f)
         fig = plt.figure()
-        cmap = cm.get_cmap('cool')
-        norm = cm.colors.Normalize(vmin=4, vmax=8)
-        ax = fig.add_subplot(111, projection='3d')
+        cmap = matplotlib.colormaps['cool']
+        ax = cast(Axes3D, fig.add_subplot(111, projection='3d'))
         for key in results_dict.keys():
             (ek, n_paces, n_rlys, n_p_p, n_p_r) = key
             freq, amp = results_dict[key]
             # Only care about EK, Freq, p_p
-            ax.scatter(ek, n_p_p, freq, c=[cmap(n_p_p/6)], alpha='0.5')
+            ax.scatter(ek, n_p_p, freq, c=[cmap(n_p_p/6)], alpha=0.5)
         ax.view_init(elev=elev, azim=azim)
         ax.set_xlabel(r'$E_K$', fontsize='large')
         ax.set_ylabel('P->P projections (per pacemaker cell)', fontsize='large')
@@ -69,14 +66,13 @@ if __name__ == '__main__':
     with open("results_p_r_variation.pkl", 'rb') as f:
         results_dict = pkl.load(f)
         fig = plt.figure()
-        cmap = cm.get_cmap('cool')
-        norm = cm.colors.Normalize(vmin=5, vmax=9)
-        ax = fig.add_subplot(111, projection='3d')
+        cmap = matplotlib.colormaps['cool']
+        ax = cast(Axes3D, fig.add_subplot(111, projection='3d'))
         for key in results_dict.keys():
             (ek, n_paces, n_rlys, n_p_p, n_p_r) = key
             freq, amp = results_dict[key]
             # Only care about EK, Freq, p_r
-            ax.scatter(ek, n_p_r, freq, c=[cmap(n_p_r/7)], alpha='0.5')
+            ax.scatter(ek, n_p_r, freq, c=[cmap(n_p_r/7)], alpha=0.5)
         ax.view_init(elev=elev, azim=azim)
         ax.set_xlabel(r'$E_K$', fontsize='large')
         ax.set_ylabel('P->R projections (per pacemaker cell)', fontsize='large')

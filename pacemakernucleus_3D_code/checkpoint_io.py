@@ -1,9 +1,19 @@
 """Locate and read a trusted checkpoint selected by filename or timestamp."""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Iteration import Iteration
+
 from pathlib import Path
 import pickle
 
 
-def load_checkpoint(directory, selector, *, suffix=".pkl", statuses=()):
+def load_checkpoint(
+    directory: str | Path, selector: str, *, suffix: str = ".pkl", statuses: Sequence[str] = ()
+) -> Iteration:
     candidates = sorted(
         path for path in Path(directory).iterdir()
         if path.is_file() and path.name.endswith(suffix)

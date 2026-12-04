@@ -1,4 +1,12 @@
 """Publish complete split files and associate every result with its source batch."""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Iteration import Iteration
+
 import os
 from pathlib import Path
 import pickle
@@ -8,7 +16,7 @@ from uuid import uuid4
 import numpy as np
 
 
-def write_pickle(path, value):
+def write_pickle(path: str | Path, value: object) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
@@ -22,7 +30,12 @@ def write_pickle(path, value):
                 temp.unlink()
 
 
-def split_iteration(iteration, split_dirs, num_splits, max_num_sims=None):
+def split_iteration(
+    iteration: Iteration,
+    split_dirs: Sequence[str | Path],
+    num_splits: int,
+    max_num_sims: int | None = None,
+) -> None:
     start = iteration.next_node_idx
     received = 0 if iteration.results is None else len(iteration.results)
     if start != received:
@@ -47,7 +60,7 @@ def split_iteration(iteration, split_dirs, num_splits, max_num_sims=None):
     print(f"Split batch ID: {cycle}")
 
 
-def collect_results(iteration, directories):
+def collect_results(iteration: Iteration, directories: Sequence[str | Path]) -> None:
     if not getattr(iteration, "split_cycle", None):
         raise ValueError("Rerun Split_iteration.py from the pre-split checkpoint to identify this batch")
     if len(directories) != iteration.split_count:

@@ -1,4 +1,8 @@
 """Run ten paired wiring realizations and replay the first saved edge list."""
+from __future__ import annotations
+
+from collections.abc import Sequence
+
 import argparse
 import hashlib
 import json
@@ -16,7 +20,7 @@ from network import network_func, sample_topology
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(output):
+def run(output: Path) -> None:
     source = json.loads((ROOT / "examples/fixtures/coarse-grid.json").read_text())
     a, b = source["edge"]
     points = [a, np.mean([a, b], axis=0).tolist(), b]
@@ -26,7 +30,7 @@ def run(output):
                   platform=platform.platform(), edge_rule=source["rule"], source_sha256=source["source_sha256"],
                   coordinates=points, detector=dict(stop_ms=100, relative_tolerance=0.5,
                   last_spike_after_ms=100-(100/3+7), sentinel=-1e-15), trials=[])
-    def simulate(path, point):
+    def simulate(path: Path, point: Sequence[float]) -> float:
         command = [sys.executable, __file__, "--edges", str(path.resolve()), "--point", *map(str, point)]
         return float(subprocess.check_output(command, cwd=output, text=True).splitlines()[-1])
     for seed in range(10):

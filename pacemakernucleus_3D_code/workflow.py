@@ -1,4 +1,6 @@
 """Submit one Discovery workflow stage from an activated MPI-enabled environment."""
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -7,7 +9,7 @@ import shlex
 import subprocess
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices="init split work aggregate refine seed follow finish".split())
     parser.add_argument("--iteration", type=int)

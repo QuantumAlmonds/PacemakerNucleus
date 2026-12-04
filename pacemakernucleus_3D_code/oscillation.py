@@ -1,8 +1,17 @@
 """Classify sustained activity using the fastest somatic train in each population."""
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from typing import Protocol
+
 import numpy as np
 
 
-def fastest_train(cells):
+class SpikingCell(Protocol):
+    def give_spikes(self) -> tuple[Sequence[float], object, object]: ...
+
+
+def fastest_train(cells: Iterable[SpikingCell]) -> tuple[float, float]:
     fastest = (0.0, -np.inf)
     for cell in cells:
         times, _, _ = cell.give_spikes()
@@ -13,7 +22,9 @@ def fastest_train(cells):
     return fastest
 
 
-def oscillation_frequency(pacemakers, relays, stop_ms):
+def oscillation_frequency(
+    pacemakers: Iterable[SpikingCell], relays: Iterable[SpikingCell], stop_ms: float
+) -> float:
     pace, pace_last = fastest_train(pacemakers)
     relay, relay_last = fastest_train(relays)
     cutoff = stop_ms - (stop_ms / 3 + 7)

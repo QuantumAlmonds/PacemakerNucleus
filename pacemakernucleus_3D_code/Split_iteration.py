@@ -1,9 +1,11 @@
+from __future__ import annotations
+
 import sys
 from checkpoint_io import load_checkpoint
 import FileTree as ft
 
 
-def split(t, iteration, max_sims, splits):
+def split(t: str, iteration: int, max_sims: int | None, splits: int) -> None:
     tree = ft.FileTree()
     directory = tree.get_its_num_dir(0, iteration)
     checkpoint = load_checkpoint(directory, t, suffix=f"_sim_iteration_{iteration}.pkl",

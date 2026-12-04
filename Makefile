@@ -3,7 +3,7 @@ MODEL_DIR := pacemakernucleus_3D_code
 SIDE ?= 32
 
 .PHONY: test benchmark
-test:
+test: grid-test
 	$(PYTHON) -m unittest discover -s $(MODEL_DIR) -p 'test_*.py'
 
 benchmark:
@@ -11,7 +11,14 @@ benchmark:
 
 .PHONY: example grid-test
 example:
-	$(PYTHON) $(MODEL_DIR)/circle_example.py
+	$(PYTHON) -m interval_grid.circle_example
 
 grid-test:
-	PYTHONPATH=$(MODEL_DIR) $(PYTHON) -m unittest test_adaptive_workflow.GridTests test_submission
+	$(PYTHON) -m unittest interval_grid.test_grid
+
+MYPY ?= $(abspath .venv/bin/mypy)
+.PHONY: typecheck
+typecheck:
+	$(MYPY) --config-file mypy.ini interval_grid
+	cd $(MODEL_DIR) && MYPYPATH=.. $(MYPY) --config-file ../mypy.ini .
+	cd analysis && $(MYPY) --config-file ../mypy.ini .

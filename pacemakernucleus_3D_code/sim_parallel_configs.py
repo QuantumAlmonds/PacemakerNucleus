@@ -1,6 +1,12 @@
-from __future__ import division
+from __future__ import annotations
+
+from types import FrameType
+from collections.abc import Callable
+from numpy.typing import NDArray
+
 from math import sin, cos, pi, isclose
 from neuron import h
+from pathlib import Path
 import sys
 import time
 import random as rdm
@@ -12,14 +18,14 @@ import faulthandler
 import heapq
 
 
-def trace(frame, event, arg):
+def trace(frame: FrameType, event: str, arg: object) -> Callable:
     print("%s, %s:%d" % (
         event, frame.f_code.co_filename, frame.f_lineno) + " on PCID:%d" % (
               pc.id()))
     return trace
 
 
-def network_func(arr):
+def network_func(arr: tuple[NDArray[np.float64], int]) -> tuple[float, int]:
     """ Evaluates the simulation of the pacemaker nucleus
                 with the parameters defined in LoParameters and returns
                 the frequency of oscillations.
@@ -129,18 +135,18 @@ def network_func(arr):
     dt_pace = 2 * pi / n_pacemakers
     dt_relay = 2 * pi / n_relays
     # First for relay cells (position, rotation)
-    for relay, cell in enumerate(relay_cells):
-        cell.set_position((len_relay + 10) * cos(pi + (dt_relay * relay)),
+    for relay, relay_cell in enumerate(relay_cells):
+        relay_cell.set_position((len_relay + 10) * cos(pi + (dt_relay * relay)),
                           (len_relay + 10) * sin(pi + (dt_relay * relay)),
                           0)
-        cell.rotateZ(relay * (2 * pi / n_relays))
+        relay_cell.rotateZ(relay * (2 * pi / n_relays))
     # Second for pacemaker cells (position, rotation)
-    for pace, cell in enumerate(pacemaker_cells):
-        cell.set_position(
+    for pace, pace_cell in enumerate(pacemaker_cells):
+        pace_cell.set_position(
             (len_pace + len_relay + 10.001) * cos(pi + (dt_pace * pace)),
             (len_pace + len_relay + 10.001) * sin(pi + (dt_pace * pace)),
             0)
-        cell.rotateZ(pace * (2 * pi / n_pacemakers))
+        pace_cell.rotateZ(pace * (2 * pi / n_pacemakers))
     # For dict entries, create a Synapse b/t the key cell & each payload cell.
     for key in pace_network_graph.vertices():
         pre_syn_cell = all_cells[key]
@@ -171,8 +177,8 @@ def network_func(arr):
     has_fired_enough = False
     fire_synchronously = False
 
-    pace_heap = []
-    relay_heap = []
+    pace_heap: list[tuple[float, int, list[float]]] = []
+    relay_heap: list[tuple[float, int, list[float]]] = []
     for ident, cell in enumerate(all_cells):
         soma_v, axon_v, t_v = cell.give_spikes()
         soma_voltages = list(soma_v)
@@ -270,7 +276,7 @@ if __name__ == '__main__':
         freq, idx = network_func([node, z])
         freqs[idx] = freq"""
     for z, node in enumerate(nodes):
-        pc.submit(network_func, [node, z])
+        pc.submit(network_func, (node, z))
 
     while pc.working():
         frequency, idx = pc.pyret()
@@ -278,10 +284,9 @@ if __name__ == '__main__':
 
     results = np.c_[nodes, freqs]
     print(results)
-    with open(
-            f"/Users/daniel/Desktop/Development/PacemakerNucleus/laptop/results"
-            f"_1000_islands.pkl", "wb") as f:
-        pkl.dump(results, f)
+    output = Path(__file__).resolve().parents[1] / "analysis" / "results_1000_islands.pkl"
+    with output.open("wb") as stream:
+        pkl.dump(results, stream)
         print('file dumped')
 
     pc.done()

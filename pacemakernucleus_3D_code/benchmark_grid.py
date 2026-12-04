@@ -1,4 +1,9 @@
 """Compare a planar 3-D patch with the pre-refactor revision on identical inputs."""
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import TypedDict, Union, cast
+from numpy.typing import ArrayLike
 import argparse
 import json
 import platform
@@ -19,12 +24,28 @@ import numpy as np
 import adaptive_grid
 
 
+from adaptive_grid import Bounds, Coordinates, Cubes, Values, Vertices
+
+RefineArgs = tuple[Coordinates, Vertices, Values, Cubes, Sequence[int], Bounds, int]
+FollowArgs = tuple[Values, Cubes, Cubes, Bounds, Sequence[int], int]
+GridArgs = Union[RefineArgs, FollowArgs]
+GridResult = tuple[Coordinates, Vertices, Union[Values, Cubes], Cubes]
+
+
+class Observation(TypedDict):
+    seconds: float
+    peak_rss_bytes: int
+    digest: str
+    requested: int
+    cubes: int
+
+
 # Immutable source blobs from revision b8b21b0, also usable in partial checkouts.
 BASELINE = {'new_iteration': '7bdb381a955ca2cccf07febe21cb3ce5a21ade3a',
             'new_follow_step': '1b949cff2be1f768827abffdd70e843ff4a59e34'}
 
 
-def original(function):
+def original(function: str) -> Callable[..., GridResult]:
     root = Path(__file__).resolve().parents[1]
     archives = {'new_iteration': 'discovery_3D_iteration_sims/New_iteration_test.py',
                 'new_follow_step': 'discovery_3D_surface_following_sims/New_follow_step.py'}
@@ -38,12 +59,12 @@ def original(function):
             raise ValueError(f'Unexpected baseline source in {archive}')
     else:
         source = subprocess.check_output(['git', 'cat-file', 'blob', BASELINE[function]], cwd=root)
-    namespace = {}
+    namespace: dict[str, object] = {}
     exec(compile(source, function, 'exec'), namespace)
-    return namespace[function]
+    return cast(Callable[..., GridResult], namespace[function])
 
 
-def timed(function, args):
+def timed(function: Callable[..., GridResult], args: GridArgs) -> tuple[float, GridResult]:
     with contextlib.redirect_stdout(io.StringIO()):
         start = perf_counter()
         result = function(*args)
@@ -51,20 +72,20 @@ def timed(function, args):
     return seconds, result
 
 
-def planar_patch(stage, side):
+def planar_patch(stage: str, side: int) -> GridArgs:
     divisions = [side, side, 3]
     bounds = [(0, n) for n in divisions]
     corners = list(product(range(2), repeat=3))
     cubes = tuple(tuple((x+a, y+b, 1+c) for a,b,c in corners)
                   for x,y in product(range(side), repeat=2))
-    samples = {node: (80. if node[2] == 1 else -1e-15) for cube in cubes for node in cube}
+    samples: Values = {node: (80. if node[2] == 1 else -1e-15) for cube in cubes for node in cube}
     if stage == 'bisection':
         results = np.column_stack((list(samples), list(samples.values())))
         return results, tuple(samples), {}, cubes, divisions, bounds, 0
     return samples, cubes, (), bounds, divisions, 0
 
 
-def checkpoint_patch(stage, path):
+def checkpoint_patch(stage: str, path: Path) -> GridArgs:
     with path.open('rb') as stream:
         iteration = pickle.load(stream)
     results, nodes, previous, cubes, divisions, bounds, step = iteration.give_shapes()
@@ -79,12 +100,12 @@ def checkpoint_patch(stage, path):
     return samples, cubes, (), bounds, divisions, step
 
 
-def fingerprint(stage, result):
+def fingerprint(stage: str, result: GridResult) -> str:
     """Hash canonical numerical outputs after timing, retaining cell corner order."""
     scaled, nodes, third, cubes = result
     digest = hashlib.sha256()
 
-    def include(array):
+    def include(array: ArrayLike) -> None:
         data = np.asarray(array, dtype="<f8")
         digest.update(str(data.shape).encode())
         digest.update(data.tobytes())
@@ -93,6 +114,7 @@ def fingerprint(stage, result):
         rows = np.column_stack((nodes, scaled))
         include(rows[np.lexsort(np.asarray(nodes).T[::-1])])
     if stage == "bisection":
+        assert isinstance(third, dict)
         include([(*key, third[key]) for key in sorted(third)])
     else:
         include(sorted(third))
@@ -100,7 +122,7 @@ def fingerprint(stage, result):
     return digest.hexdigest()
 
 
-def inputs(options, stage):
+def inputs(options: argparse.Namespace, stage: str) -> GridArgs:
     if options.checkpoint:
         return checkpoint_patch(stage, options.checkpoint)
     if options.fixture:
@@ -115,7 +137,7 @@ def inputs(options, stage):
     return planar_patch(stage, options.side)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--checkpoint", type=Path)
@@ -139,11 +161,12 @@ def main():
                               digest=fingerprint(options.stage, result), requested=len(result[1]),
                               cubes=len(args[3] if options.stage == "bisection" else args[1]))))
         return
+    stages: dict[str, object] = {}
     report = dict(platform=platform.platform(), processor=platform.processor(), python=platform.python_version(),
                   numpy=np.__version__, source=str(options.fixture or options.checkpoint or f"plane-{options.side}"),
-                  stages={})
+                  stages=stages)
     for stage in (["bisection", "following"] if options.stage == "both" else [options.stage]):
-        observations = {}
+        observations: dict[str, list[Observation]] = {}
         for engine, count in (("baseline", options.baseline_repeats), ("optimized", options.repeats)):
             cmd = [sys.executable, __file__, "--worker", engine, "--stage", stage, "--side", str(options.side)]
             if options.checkpoint:
@@ -158,10 +181,10 @@ def main():
                 print(f"  {row['seconds']:.4f} s, peak {row['peak_rss_bytes'] / 2**20:.1f} MiB", flush=True)
         if len({r["digest"] for group in observations.values() for r in group}) != 1:
             raise ValueError(f"Output equivalence failed for {stage}")
-        observations["speedup"] = (median(r["seconds"] for r in observations["baseline"]) /
+        speedup = (median(r["seconds"] for r in observations["baseline"]) /
                                    median(r["seconds"] for r in observations["optimized"]))
-        report["stages"][stage] = observations
-        print(f"{stage}: {observations['speedup']:.1f}x", flush=True)
+        stages[stage] = {**observations, "speedup": speedup}
+        print(f"{stage}: {speedup:.1f}x", flush=True)
         if options.output:
             options.output.parent.mkdir(parents=True, exist_ok=True)
             options.output.write_text(json.dumps(report, indent=2) + "\n")

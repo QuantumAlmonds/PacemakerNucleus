@@ -1,5 +1,7 @@
 # Sampling a scalar field
 
+The `interval_grid` package depends only on NumPy. Run the example from the repository root with `python -m interval_grid.circle_example`.
+
 Start a `Refinement` with one physical interval and one coarse division count per axis.
 Its `coordinates` array has one row per requested point, in the units of the bounds.
 Return an array with those exact coordinates followed by the measured scalar.
@@ -9,7 +11,7 @@ rounding them can identify a different point.
 
 ```python
 import numpy as np
-from pacemakernucleus_3D_code.adaptive_grid import Refinement
+from interval_grid import Refinement
 
 grid = Refinement.start(bounds=((-1.5, 1.5),) * 2, divisions=(4, 4))
 points = grid.coordinates
@@ -28,7 +30,7 @@ and their values to `Surface.from_seed`. Evaluate `surface.coordinates`, call
 `surface.advance(rows)`, and repeat until there are no requested vertices.
 The public follower traverses face-connected crossing cells, including cells with
 already measured corners. Other disconnected components require their own seeds.
-The [circle example](../pacemakernucleus_3D_code/circle_example.py) runs this loop.
+The [circle example](../interval_grid/circle_example.py) runs this loop.
 
 Historical checkpoints retain their original class names and tuple interfaces.
 The historical frontier kernel used for benchmark comparisons schedules neighbors

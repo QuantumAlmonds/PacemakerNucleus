@@ -4,12 +4,12 @@ This project maps the boundary of sustained oscillations in a simulated neural n
 
 ## Try the grid in one minute
 
-With Python 3.9–3.12 and Make available, run these commands from the checkout.
+With Python 3.9–3.13 and Make available, run these commands from the checkout.
 The timed example starts after NumPy is installed.
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install numpy==2.0.2
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements-grid.txt
 make example
 make grid-test
 ```
@@ -19,6 +19,8 @@ line is the exact unit circle. The example compares the recovered cells with an
 independent scan of the entire final lattice.
 
 ![Crossing cells and exact unit circle](docs/circle.svg)
+
+For Python 3.9–3.12, substitute your interpreter for `python3.13`. The grid requirements select the matching NumPy version.
 
 ## What does the boundary mean?
 
@@ -44,28 +46,29 @@ fixed across three coordinates.
 
 | Location | Purpose |
 | --- | --- |
-| [Adaptive grid](pacemakernucleus_3D_code/adaptive_grid.py) | NumPy implementation of interval bisection and surface following |
+| [Adaptive grid](interval_grid/) | NumPy implementation of interval bisection and surface following |
+| [Grid tests](interval_grid/test_grid.py) and [circle example](interval_grid/circle_example.py) | Exercise the grid with analytic fields and NumPy |
 | [Network](pacemakernucleus_3D_code/network.py) and [detector](pacemakernucleus_3D_code/oscillation.py) | NEURON simulation and oscillation classification |
 | [Cluster workflow](docs/discovery-workflow.md) | Discovery setup, Slurm job sequence, checkpoints, and plotting |
-| [Workflow tests](pacemakernucleus_3D_code/test_adaptive_workflow.py) | Grid, checkpoint, and simulation regression tests |
+| [Workflow tests](pacemakernucleus_3D_code/test_adaptive_workflow.py) | Checkpoint and simulation regression tests |
 | [Benchmark](pacemakernucleus_3D_code/benchmark_grid.py) | Compare grid operations against the original implementation |
-| [Laptop analysis](laptop/) | Exploratory analysis and plotting scripts |
+| [Network analysis](analysis/) | Exploratory analysis and plotting scripts |
 
 ## Local Python environment and grid benchmarks
 
 From the repository root, create the environment and build the HalfGap mechanism for this machine.
 
 ```bash
-python3 -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 mkdir -p .venv/share/pacemaker
 (cd .venv/share/pacemaker && nrnivmodl ../../../pacemakernucleus_3D_code/HalfGap.mod)
 ```
 
-The pinned packages were tested with Python 3.9.6. Set `PACEMAKER_ROOT` to select the directory for simulation checkpoints. The default is the original Discovery scratch directory.
+The setup commands use Python 3.13.2. To confirm the interpreter, run `.venv/bin/python --version`. Set `PACEMAKER_ROOT` to select the directory for simulation checkpoints. The default is the original Discovery scratch directory.
 
-Run the full regression suite with `make test`. Run the single-worker checkpoint
+Run the full regression suite with `make test`. To check the simulation, grid, and analysis type hints on Python 3.13.2, install `mypy==1.18.2` in the environment and run `make typecheck`. Run the single-worker checkpoint
 workflow with `.venv/bin/python tools/smoke_workflow.py`. On the cluster each
 split operation emits a checkpoint and immutable batch ID; the
 [Slurm submission guide](docs/discovery-workflow.md) shows how to pass both

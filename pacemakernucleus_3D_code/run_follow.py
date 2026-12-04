@@ -2,6 +2,7 @@ import faulthandler
 import pickle as pkl
 import time
 import sys
+from typing import cast
 from checkpoint_io import load_checkpoint
 
 import numpy as np
@@ -22,7 +23,7 @@ if __name__ == "__main__":
     iteration = int(sys.argv[1]) if len(sys.argv) > 1 else 5
     selector = sys.argv[2] if len(sys.argv) > 2 else "next_step.pkl"
     Iteration_path = ft.FileTree().get_its_num_dir(0, iteration)
-    Old_Iteration = load_checkpoint(Iteration_path, selector)
+    Old_Iteration = cast(Iteration, load_checkpoint(Iteration_path, selector))
 
     SIM_NAME = "network_simulations_3D"
 
@@ -38,7 +39,7 @@ if __name__ == "__main__":
         freqs = np.zeros(n_nodes_new)
 
         for z, node in enumerate(nodes_scaled):
-            pc.submit(network_func, [node, z])
+            pc.submit(network_func, (node, z))
         while pc.working():
             frequency, idx = pc.pyret()
             freqs[idx] = frequency

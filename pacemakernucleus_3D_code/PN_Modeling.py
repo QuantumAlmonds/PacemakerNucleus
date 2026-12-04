@@ -1,8 +1,14 @@
-from __future__ import division
+from __future__ import annotations
+
+from typing import cast
+from collections.abc import Iterable, Sequence
+from neuron import hoc
+
 from neuron import h
 import matplotlib
 matplotlib.use('Agg')
 from matplotlib import pyplot
+from mpl_toolkits.mplot3d import Axes3D
 import numpy as np
 import math
 import os
@@ -24,20 +30,26 @@ h.load_file("nrngui.hoc")
 # CLASSES
 class Synapse(object):
 
-    def __init__(self, pre_syn, post_syn, conduct_range):
+    def __init__(
+        self,
+        pre_syn: PacemakerCell | RelayCell,
+        post_syn: PacemakerCell | RelayCell,
+        conduct_range: Sequence[float],
+    ) -> None:
         self.pre = pre_syn
         self.post = post_syn
         self.pre_syn_ident = self.pre.get_ident()
         self.post_syn_ident = self.post.get_ident()
         self.create_halfgaps(conduct_range)
 
-    def create_halfgaps(self, conduct_range):
-        self.gaps = [0, 0]
+    def create_halfgaps(self, conduct_range: Sequence[float]) -> None:
         (pre_soma_dx, pre_axon_dx) = self.pre.give_dxs()
         (post_soma_dx, post_axon_dx) = self.post.give_dxs()
         # Create HalfGap Objects
-        self.gaps[0] = h.HalfGap(self.pre.axon(1 - (pre_axon_dx / 2)))
-        self.gaps[1] = h.HalfGap(self.post.soma(0 + (post_soma_dx / 2)))
+        self.gaps = [
+            h.HalfGap(self.pre.axon(1 - pre_axon_dx / 2)),
+            h.HalfGap(self.post.soma(post_soma_dx / 2)),
+        ]
         # Identify cathode vs anode
         self.gaps[0].isanode = 1
         self.gaps[1].isanode = -1
@@ -52,7 +64,7 @@ class Synapse(object):
         self.gaps[0].gmax = conduct_range[1]
         self.gaps[1].gmax = conduct_range[1]
 
-    def give_gaps(self):
+    def give_gaps(self) -> list[hoc.HocObject]:
         return self.gaps
 
 
@@ -68,7 +80,7 @@ class Graph(object):
         connects to in the network.
     """
 
-    def __init__(self, graph_dict=None):
+    def __init__(self, graph_dict: dict[int, list[int]] | None = None) -> None:
         """ initializes a graph object
             If no dictionary or None is given,
             an empty dictionary will be used
@@ -77,18 +89,18 @@ class Graph(object):
             graph_dict = {}
         self.__graph_dict = graph_dict
 
-    def vertices(self):
+    def vertices(self) -> list[int]:
         """ returns the vertices of a graph """
         return list(self.__graph_dict.keys())
 
-    def edges(self):
+    def edges(self) -> list[set[int]]:
         """ returns the edges of a graph """
         return self.__generate_edges()
 
-    def edges_of_vertex(self, vertex):
+    def edges_of_vertex(self, vertex: int) -> list[int]:
         return self.__graph_dict[vertex]
 
-    def add_vertex(self, vertex):
+    def add_vertex(self, vertex: int) -> None:
         """ If the vertex "vertex" is not in
             self.__graph_dict, a key "vertex" with an empty
             list as a value is added to the dictionary.
@@ -97,7 +109,7 @@ class Graph(object):
         if vertex not in self.__graph_dict:
             self.__graph_dict[vertex] = []
 
-    def add_edge(self, edge):
+    def add_edge(self, edge: Iterable[int]) -> None:
         """ assumes that edge is of type set, tuple or list;
             between two vertices can be multiple edges!
         """
@@ -107,7 +119,7 @@ class Graph(object):
         else:
             self.__graph_dict[vertex1] = [vertex2]
 
-    def __generate_edges(self):
+    def __generate_edges(self) -> list[set[int]]:
         """ A static method generating the edges of the
             graph "graph". Edges are represented as sets
             with one (a loop back to the vertex) or two
@@ -120,7 +132,7 @@ class Graph(object):
                     edges.append({vertex, neighbour})
         return edges
 
-    def __str__(self):
+    def __str__(self) -> str:
         res = "vertices: "
         for k in self.__graph_dict:
             res += str(k) + " "
@@ -134,11 +146,11 @@ class PacemakerCell(object):
     """Two-section cell: A soma with active channels and
     a axon with active channels."""
 
-    def __init__(self, ps_pars, pa_pars, identifier):
+    def __init__(self, ps_pars: Sequence[float], pa_pars: Sequence[float], identifier: int) -> None:
         self.ident = identifier
-        self.x = self.y = self.z = 0
-        self.connections = []  # List of cell identifiers this cell projects to
-        self.synapses = []  # List of Synapse Objects corr. to identifiers
+        self.x = self.y = self.z = 0.0
+        self.connections: list[int] = []  # List of cell identifiers this cell projects to
+        self.synapses: list[Synapse] = []  # List of Synapse Objects corr. to identifiers
         self.create_sections()
         self.build_subsets()
         self.define_geometry(ps_pars, pa_pars)
@@ -146,17 +158,17 @@ class PacemakerCell(object):
         self.build_topology()
         self.set_recording_vectors(ps_pars[6], pa_pars[6])
 
-    def create_sections(self):
+    def create_sections(self) -> None:
         """Create the sections of the cell."""
         # NOTE: cell=self is required to tell NEURON of this object.
         self.soma = h.Section(name='soma', cell=self)
         self.axon = h.Section(name='axon', cell=self)
 
-    def build_topology(self):
+    def build_topology(self) -> None:
         """Connect the sections of the cell to build a tree."""
         self.axon.connect(self.soma(1))
 
-    def define_geometry(self, ps_pars, pa_pars):
+    def define_geometry(self, ps_pars: Sequence[float], pa_pars: Sequence[float]) -> None:
         """Set the 3D geometry of the cell."""
         self.soma.L = self.soma.diam = 30  # microns
         self.axon.L = 45  # microns
@@ -167,7 +179,7 @@ class PacemakerCell(object):
         self.axon_dx = (1 / pa_pars[6])
         self.shape_3D()
 
-    def define_biophysics(self, ps_pars, pa_pars):
+    def define_biophysics(self, ps_pars: Sequence[float], pa_pars: Sequence[float]) -> None:
         """Assign the membrane properties across the cell."""
         for sec in self.all:  # 'all' defined in build_subsets
             sec.Ra = 100  # Axial resistance in Ohm * cm
@@ -197,13 +209,13 @@ class PacemakerCell(object):
             seg.hh.gl = pa_pars[5]  # Leak conductance in S/cm2
             seg.hh.el = pa_pars[2]  # Reversal potential in mV
 
-    def build_subsets(self):
+    def build_subsets(self) -> None:
         """Build subset lists. For now we define 'all'."""
         self.all = h.SectionList()
         self.all.append(sec=self.soma)
         self.all.append(sec=self.axon)
 
-    def shape_3D(self):
+    def shape_3D(self) -> None:
         """
         Set the default shape of the cell in 3D coordinates.
         Set soma(0) to the origin (0,0,0) and axon extending along
@@ -218,7 +230,7 @@ class PacemakerCell(object):
         h.pt3dadd(len1, 0, 0, self.axon.diam, sec=self.axon)
         h.pt3dadd(len1 + len2, 0, 0, self.axon.diam, sec=self.axon)
 
-    def set_position(self, x, y, z):
+    def set_position(self, x: float, y: float, z: float) -> None:
         """
         Set the base location in 3D and move all other
         parts of the cell relative to that location.
@@ -234,7 +246,7 @@ class PacemakerCell(object):
                              sec.diam3d(i), sec=sec)
         self.x, self.y, self.z = x, y, z
 
-    def set_recording_vectors(self, J, M):
+    def set_recording_vectors(self, J: float, M: float) -> None:
         self.soma_v = h.Vector()
         self.axon_v = h.Vector()
         self.time_vec = h.Vector()
@@ -253,7 +265,7 @@ class PacemakerCell(object):
         self.soma_spike_detector.record(self.soma_spike_times)
         self.axon_spike_detector.record(self.axon_spike_times)
 
-    def rotateZ(self, theta):
+    def rotateZ(self, theta: float) -> None:
         """Rotate the cell about the Z axis."""
         rel_origin = (self.soma.x3d(0), self.soma.y3d(0))
         for sec in self.all:
@@ -268,22 +280,22 @@ class PacemakerCell(object):
                 new_point = (dx, dy)
                 h.pt3dchange(i, dx, dy, 0, sec.diam3d(i), sec=sec)
 
-    def give_dxs(self):
+    def give_dxs(self) -> tuple[float, float]:
         return (self.soma_dx, self.axon_dx)
 
-    def get_ident(self):
+    def get_ident(self) -> int:
         return self.ident
 
-    def give_synapses(self):
+    def give_synapses(self) -> list[Synapse]:
         return self.synapses
 
-    def give_spikes(self):
+    def give_spikes(self) -> tuple[hoc.HocObject, hoc.HocObject, hoc.HocObject]:
         return self.soma_spike_times, self.axon_spike_times, self.time_vec
 
-    def give_vec_halves(self):
+    def give_vec_halves(self) -> tuple[hoc.HocObject, hoc.HocObject]:
         return self.soma_v, self.axon_v
 
-    def give_len(self, str):
+    def give_len(self, str: str) -> float:
         if (str == "soma"):
             return self.soma.L
         elif (str == "axon"):
@@ -291,7 +303,9 @@ class PacemakerCell(object):
         else:
             return 0
 
-    def add_synapse(self, target_cell, conduct_range):
+    def add_synapse(
+        self, target_cell: PacemakerCell | RelayCell, conduct_range: Sequence[float]
+    ) -> None:
         # target_cell is a cell object
         if target_cell.get_ident() not in self.connections:
             self.connections.append(target_cell.get_ident())
@@ -303,11 +317,11 @@ class RelayCell(object):
     """Two-section cell: A soma with active channels and
     an axon with active channels."""
 
-    def __init__(self, rs_pars, ra_pars, identifier):
+    def __init__(self, rs_pars: Sequence[float], ra_pars: Sequence[float], identifier: int) -> None:
         self.ident = identifier
-        self.x = self.y = self.z = 0
-        self.connections = []  # List of cell identifiers this cell projects to
-        self.synapses = []  # List of Synapse Objects corr. to identifiers
+        self.x = self.y = self.z = 0.0
+        self.connections: list[int] = []  # List of cell identifiers this cell projects to
+        self.synapses: list[Synapse] = []  # List of Synapse Objects corr. to identifiers
         self.create_sections()
         self.build_subsets()
         self.define_geometry(rs_pars, ra_pars)
@@ -315,17 +329,17 @@ class RelayCell(object):
         self.build_topology()
         self.set_recording_vectors(rs_pars[6], ra_pars[6])
 
-    def create_sections(self):
+    def create_sections(self) -> None:
         """Create the sections of the cell."""
         # NOTE: cell=self is required to tell NEURON of this object.
         self.soma = h.Section(name='soma', cell=self)
         self.axon = h.Section(name='axon', cell=self)
 
-    def build_topology(self):
+    def build_topology(self) -> None:
         """Connect the sections of the cell to build a tree."""
         self.axon.connect(self.soma(1))
 
-    def define_geometry(self, rs_pars, ra_pars):
+    def define_geometry(self, rs_pars: Sequence[float], ra_pars: Sequence[float]) -> None:
         """Set the 3D geometry of the cell."""
         self.soma.L = self.soma.diam = 60  # microns
         self.axon.L = 40  # microns
@@ -337,7 +351,7 @@ class RelayCell(object):
         self.shape_3D()
 
     # raparams = [ra_EK, ra_ENA, ra_EL, ra_gNa, ra_gK, ra_gL, N]
-    def define_biophysics(self, rs_pars, ra_pars):
+    def define_biophysics(self, rs_pars: Sequence[float], ra_pars: Sequence[float]) -> None:
         """Assign the membrane properties across the cell."""
         for sec in self.all:
             if (sec == self.axon):
@@ -370,13 +384,13 @@ class RelayCell(object):
             seg.hh.gl = ra_pars[5]  # Leak conductance in S/cm2
             seg.hh.el = ra_pars[2]  # Reversal potential in mV
 
-    def build_subsets(self):
+    def build_subsets(self) -> None:
         """Build subset lists. For now we define 'all'."""
         self.all = h.SectionList()
         self.all.append(sec=self.soma)
         self.all.append(sec=self.axon)
 
-    def shape_3D(self):
+    def shape_3D(self) -> None:
         """
         Set the default shape of the cell in 3D coordinates.
         Set soma(0) to the origin (0,0,0) and axon extending along
@@ -391,7 +405,7 @@ class RelayCell(object):
         h.pt3dadd(len1, 0, 0, self.axon.diam, sec=self.axon)
         h.pt3dadd(len1 + len2, 0, 0, self.axon.diam, sec=self.axon)
 
-    def set_position(self, x, y, z):
+    def set_position(self, x: float, y: float, z: float) -> None:
         """
         Set the base location in 3D and move all other
         parts of the cell relative to that location.
@@ -407,7 +421,7 @@ class RelayCell(object):
                              sec.diam3d(i), sec=sec)
         self.x, self.y, self.z = x, y, z
 
-    def set_recording_vectors(self, K, N):
+    def set_recording_vectors(self, K: float, N: float) -> None:
         self.soma_v = h.Vector()
         self.axon_v = h.Vector()
         self.time_vec = h.Vector()
@@ -426,7 +440,7 @@ class RelayCell(object):
         self.soma_spike_detector.record(self.soma_spike_times)
         self.axon_spike_detector.record(self.axon_spike_times)
 
-    def rotateZ(self, theta):
+    def rotateZ(self, theta: float) -> None:
         """Rotate the cell about the Z axis."""
         rel_origin = (self.soma.x3d(0), self.soma.y3d(0))
         for sec in self.all:
@@ -441,22 +455,22 @@ class RelayCell(object):
                 new_point = (dx, dy)
                 h.pt3dchange(i, dx, dy, 0, sec.diam3d(i), sec=sec)
 
-    def give_dxs(self):
+    def give_dxs(self) -> tuple[float, float]:
         return self.soma_dx, self.axon_dx
 
-    def get_ident(self):
+    def get_ident(self) -> int:
         return self.ident
 
-    def give_synapses(self):
+    def give_synapses(self) -> list[Synapse]:
         return self.synapses
 
-    def give_spikes(self):
+    def give_spikes(self) -> tuple[hoc.HocObject, hoc.HocObject, hoc.HocObject]:
         return self.soma_spike_times, self.axon_spike_times, self.time_vec
 
-    def give_vec_halves(self):
+    def give_vec_halves(self) -> tuple[hoc.HocObject, hoc.HocObject]:
         return self.soma_v, self.axon_v
 
-    def give_len(self, str):
+    def give_len(self, str: str) -> float:
         if str == "soma":
             return self.soma.L
         elif str == "axon":
@@ -464,7 +478,9 @@ class RelayCell(object):
         else:
             return 0
 
-    def add_synapse(self, target_cell, conduct_range):
+    def add_synapse(
+        self, target_cell: PacemakerCell | RelayCell, conduct_range: Sequence[float]
+    ) -> None:
         # target_cell is a cell object
         if target_cell.get_ident() not in self.connections:
             self.connections.append(target_cell.get_ident())
@@ -473,7 +489,7 @@ class RelayCell(object):
 
 
 # UTILITY FUNCTIONS
-def simulate(tstop):
+def simulate(tstop: float) -> None:
     """Initialize and run a simulation.
 
     :param tstop: Duration of the simulation. Currently set to 9.12 to make it
@@ -484,7 +500,16 @@ def simulate(tstop):
     h.run()
 
 
-def raster(cells, show_fig, dir, X, p_s_f, p_a_f, r_s_f, r_a_f):
+def raster(
+    cells: Sequence[PacemakerCell | RelayCell],
+    show_fig: bool,
+    dir: str | Path,
+    X: Sequence[float],
+    p_s_f: float,
+    p_a_f: float,
+    r_s_f: float,
+    r_a_f: float,
+) -> None:
     cells = cells
     show_fig = show_fig
     dir = dir
@@ -534,7 +559,7 @@ def raster(cells, show_fig, dir, X, p_s_f, p_a_f, r_s_f, r_a_f):
     pyplot.close()
 
 
-def frequency_vs_EK(eks, freqs, conf):
+def frequency_vs_EK(eks: Sequence[float], freqs: Sequence[float], conf: str) -> None:
     pts = zip(freqs, eks)
     scatter = pyplot.figure()
     ax = scatter.gca()
@@ -548,7 +573,13 @@ def frequency_vs_EK(eks, freqs, conf):
     pyplot.close()
 
 
-def cellular_potentials(cells, dir, X, p_f, r_f):
+def cellular_potentials(
+    cells: Sequence[PacemakerCell | RelayCell],
+    dir: str | Path,
+    X: Sequence[float],
+    p_f: float,
+    r_f: float,
+) -> None:
     """ List of Cell -> Figure of Cellular Potentials vs Time vs Cell #.
 
     Receives a LoCell and graphs their membrane potential vs time vs Cell #.
@@ -559,7 +590,7 @@ def cellular_potentials(cells, dir, X, p_f, r_f):
     p_f = p_f
     r_f = r_f
     mem_potentials_fig = pyplot.figure()
-    ax = pyplot.axes(projection='3d')
+    ax = cast(Axes3D, pyplot.axes(projection='3d'))
     ax.set_xlabel('Simulation Time (ms)')
     ax.set_ylabel('Cell Identifier (#)')
     ax.set_zlabel('Membrane Potential (mV)')
@@ -569,7 +600,7 @@ def cellular_potentials(cells, dir, X, p_f, r_f):
     for i in range(0, len(cells)):
         cell = cells[i]
         ident = cell.get_ident()
-        soma_vecs, axon_vecs, time_vec = cell.give_vectors()
+        _, _, time_vec = cell.give_spikes()
         s_half, a_half = cell.give_vec_halves()
         if i < 87:
             color = 'red'
@@ -591,7 +622,7 @@ def cellular_potentials(cells, dir, X, p_f, r_f):
     pyplot.close()
 
 
-def post_sim_analysis(path):
+def post_sim_analysis(path: str | Path) -> None:
     # Loop through all dirs in current dir.
     ct = 0
     for subdir in next(os.walk(path))[1]:
@@ -664,7 +695,7 @@ def post_sim_analysis(path):
 
                 # Plot membrane potential data
                 mem_potentials = pyplot.figure()
-                ax = pyplot.axes(projection='3d')
+                ax = cast(Axes3D, pyplot.axes(projection='3d'))
                 ax.set_xlabel('Simulation Time (ms)')
                 ax.set_ylabel('Cell Identifier (#)')
                 ax.set_zlabel('Membrane Potential (mV)')
@@ -700,7 +731,14 @@ def post_sim_analysis(path):
     print(f"Found {ct} matching directories and processed their raw data.")
 
 
-def attach_current_clamp(cell, delay, dur, amp=1, loc=0, freq=1):
+def attach_current_clamp(
+    cell: PacemakerCell | RelayCell,
+    delay: float,
+    dur: float,
+    amp: float = 1,
+    loc: float = 0,
+    freq: float = 1,
+) -> hoc.HocObject:
     """Attach a current Clamp to a cell.
 
     :param cell: Cell object to attach the current clamp.

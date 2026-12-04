@@ -1,4 +1,11 @@
 """Build and simulate one realization of the pacemaker network."""
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from typing import Protocol
+from numpy.typing import NDArray
+import numpy as np
+
 from math import sin, cos, pi
 import random as rdm
 
@@ -7,9 +14,13 @@ import PN_Modeling as pnm
 from oscillation import oscillation_frequency
 
 
-def sample_topology(rng):
+class TopologySampler(Protocol):
+    def sample(self, population: range, k: int, /) -> list[int]: ...
+
+
+def sample_topology(rng: TopologySampler) -> list[tuple[int, int]]:
     """Draw the historical projection pattern using the supplied random generator."""
-    edges = []
+    edges: list[tuple[int, int]] = []
     for source in range(87):
         pace = rng.sample(range(87), 6)
         relay = rng.sample(range(87, 107), 7)
@@ -19,7 +30,10 @@ def sample_topology(rng):
     return edges
 
 
-def network_func(arr, edges=None):
+def network_func(
+    arr: tuple[Sequence[float] | NDArray[np.float64], int],
+    edges: Iterable[Sequence[int]] | None = None,
+) -> tuple[float, int]:
     """Return (oscillation frequency, row index) for one [EK, gKp, gKr] input."""
     LoParameters = arr[0]
     results_index = arr[1]
@@ -105,18 +119,18 @@ def network_func(arr, edges=None):
     dt_pace = 2 * pi / n_pacemakers
     dt_relay = 2 * pi / n_relays
     # First for relay cells (position, rotation)
-    for relay, cell in enumerate(relay_cells):
-        cell.set_position((len_relay + 10) * cos(pi + (dt_relay * relay)),
+    for relay, relay_cell in enumerate(relay_cells):
+        relay_cell.set_position((len_relay + 10) * cos(pi + (dt_relay * relay)),
                           (len_relay + 10) * sin(pi + (dt_relay * relay)),
                           0)
-        cell.rotateZ(relay * (2 * pi / n_relays))
+        relay_cell.rotateZ(relay * (2 * pi / n_relays))
     # Second for pacemaker cells (position, rotation)
-    for pace, cell in enumerate(pacemaker_cells):
-        cell.set_position(
+    for pace, pace_cell in enumerate(pacemaker_cells):
+        pace_cell.set_position(
             (len_pace + len_relay + 10.001) * cos(pi + (dt_pace * pace)),
             (len_pace + len_relay + 10.001) * sin(pi + (dt_pace * pace)),
             0)
-        cell.rotateZ(pace * (2 * pi / n_pacemakers))
+        pace_cell.rotateZ(pace * (2 * pi / n_pacemakers))
     # For dict entries, create a Synapse b/t the key cell & each payload cell.
     for key in pace_network_graph.vertices():
         pre_syn_cell = all_cells[key]

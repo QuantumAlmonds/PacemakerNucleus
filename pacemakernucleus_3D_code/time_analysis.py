@@ -3,7 +3,7 @@ if __name__ == "__main__":
     time_file = "it_0_times.txt"
     with open(f"/scratch/hartman.da/{time_file}", "r") as f:
         averages = []
-        sum_time = 0
+        sum_time = 0.0
         for line in f:
             stripped = line.strip()
             if len(stripped) < 5:

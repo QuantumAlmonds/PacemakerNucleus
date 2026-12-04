@@ -1,4 +1,6 @@
 """Compare dense-index cutoffs at two spatial densities in independent processes."""
+from __future__ import annotations
+
 import argparse
 from itertools import product
 import json
@@ -12,7 +14,7 @@ import numpy as np
 from adaptive_grid import _Lattice, _Patch
 
 
-def measure(layout, factor):
+def measure(layout: str, factor: int) -> dict[str, str | float | int]:
     lattice = _Lattice([(0, 450), (0, 32), (0, 32)], [450, 32, 32], 0)
     x = {"compact": range(16), "separated": [*range(4), *range(222, 226)],
          "distant": [*range(4), *range(440, 444)]}[layout]
@@ -36,7 +38,7 @@ if __name__ == "__main__":
     if args.worker:
         print(json.dumps(measure(args.worker[0], int(args.worker[1]))))
     else:
-        rows = []
+        rows: list[dict[str, str | float | int]] = []
         for layout, factor in product(["compact", "separated", "distant"], [0, 2, 4, 8]):
             cmd = [sys.executable, __file__, "--worker", layout, str(factor)]
             rows.extend(json.loads(subprocess.check_output(cmd)) for _ in range(5))

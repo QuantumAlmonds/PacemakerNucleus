@@ -1,17 +1,24 @@
-from __future__ import division
+from __future__ import annotations
+
+from collections.abc import Sequence
+
 from math import sin, cos, pi, isclose
 from neuron import h
 import time
 import random as rdm
 import numpy as np
 import pickle as pkl
-import FileTree as ft
 import PN_Modeling as pnm
 import faulthandler
 import heapq
 
 
-def simulate_network(parameters):
+NetworkParameters = tuple[float, int, int, int, int]
+
+
+def simulate_network(
+    parameters: Sequence[NetworkParameters],
+) -> tuple[NetworkParameters, float, float]:
     h.cvode_active(1)
     h.finitialize(-65)
     h.celsius = 27
@@ -91,18 +98,18 @@ def simulate_network(parameters):
     dt_pace = 2 * pi / n_pacemakers
     dt_relay = 2 * pi / n_relays
     # First for relay cells (position, rotation)
-    for relay, cell in enumerate(relay_cells):
-        cell.set_position((len_relay + 10) * cos(pi + (dt_relay * relay)),
+    for relay, relay_cell in enumerate(relay_cells):
+        relay_cell.set_position((len_relay + 10) * cos(pi + (dt_relay * relay)),
                           (len_relay + 10) * sin(pi + (dt_relay * relay)),
                           0)
-        cell.rotateZ(relay * (2 * pi / n_relays))
+        relay_cell.rotateZ(relay * (2 * pi / n_relays))
     # Second for pacemaker cells (position, rotation)
-    for pace, cell in enumerate(pacemaker_cells):
-        cell.set_position(
+    for pace, pace_cell in enumerate(pacemaker_cells):
+        pace_cell.set_position(
             (len_pace + len_relay + 10.001) * cos(pi + (dt_pace * pace)),
             (len_pace + len_relay + 10.001) * sin(pi + (dt_pace * pace)),
             0)
-        cell.rotateZ(pace * (2 * pi / n_pacemakers))
+        pace_cell.rotateZ(pace * (2 * pi / n_pacemakers))
     # For dict entries, create a Synapse b/t the key cell & each payload cell.
     for key in pace_network_graph.vertices():
         pre_syn_cell = all_cells[key]
@@ -132,8 +139,8 @@ def simulate_network(parameters):
     has_fired_enough = False
     fire_synchronously = False
 
-    pace_heap = []
-    relay_heap = []
+    pace_heap: list[tuple[float, int, list[float], list[float]]] = []
+    relay_heap: list[tuple[float, int, list[float], list[float]]] = []
     for ident, cell in enumerate(all_cells):
         soma_v, axon_v, t_v = cell.give_spikes()
         soma_voltages = list(soma_v)
