@@ -7,10 +7,10 @@ from FileTree import FileTree
 from Iteration_Follow import Iteration
 
 
-def main(previous_selector, refined_selector):
+def main(previous_selector, refined_selector, iteration=5):
     tree = FileTree()
-    previous = load_checkpoint(tree.get_its_num_dir(0, 5), previous_selector)
-    refined = load_checkpoint(tree.get_its_num_dir(0, 6), refined_selector)
+    previous = load_checkpoint(tree.get_its_num_dir(0, iteration), previous_selector)
+    refined = load_checkpoint(tree.get_its_num_dir(0, iteration + 1), refined_selector)
     scaled, nodes, pending, boundary = initialize_follow(
         refined.No, previous.Cu, previous.sol_range, previous.num_div, previous.it_step
     )
@@ -21,4 +21,4 @@ def main(previous_selector, refined_selector):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 5)

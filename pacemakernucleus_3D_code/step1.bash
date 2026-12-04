@@ -4,7 +4,5 @@
 #SBATCH -t 01:00:00
 #SBATCH -J Initialize_grid
 
-module load neuron/develop
-source activate neuron-develop
-
+set -eu
 python Initialize_grid.py

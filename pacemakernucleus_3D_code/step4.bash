@@ -5,7 +5,5 @@
 #SBATCH -t 01:00:00
 #SBATCH -J Aggregate_Results
 
-module load neuron/develop
-source activate neuron-develop
-
-python aggregate_results.py 098595 5 8
+set -eu
+python aggregate_results.py "$1" "$2" "$3"

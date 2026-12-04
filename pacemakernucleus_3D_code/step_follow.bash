@@ -5,7 +5,5 @@
 #SBATCH --mem=200Gb
 #SBATCH -J New_Follow_Step
 
-module load neuron/develop
-source activate neuron-develop
-
-mpirun -n 300 python run_follow.py
+set -eu
+mpirun -n "$SLURM_NTASKS" python run_follow.py "$1" "$2"

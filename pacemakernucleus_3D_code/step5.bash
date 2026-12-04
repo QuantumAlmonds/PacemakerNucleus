@@ -5,7 +5,5 @@
 #SBATCH --mem=200Gb
 #SBATCH -J New_Iteration
 
-module load neuron/develop
-source activate neuron-develop
-
-python generate_new_it.py 898944 5
+set -eu
+python generate_new_it.py "$1" "$2"

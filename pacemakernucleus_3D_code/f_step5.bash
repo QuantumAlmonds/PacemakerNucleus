@@ -5,7 +5,5 @@
 #SBATCH --mem=200Gb
 #SBATCH -J New_Follow_Step
 
-module load neuron/develop
-source activate neuron-develop
-
-python gen_follow_step.py 174619 5 
+set -eu
+python gen_follow_step.py "$1" "$2"

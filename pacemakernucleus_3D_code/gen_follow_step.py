@@ -1,7 +1,7 @@
 """Advance surface following from a completed checkpoint."""
 import sys
 
-from adaptive_grid import new_follow_step
+from adaptive_grid import new_follow_step, ordered_measurements
 from checkpoint_io import load_checkpoint
 from FileTree import FileTree
 from Iteration_Follow import Iteration
@@ -9,8 +9,8 @@ from Iteration_Follow import Iteration
 
 def gen_new_it(pre, it, isFollowing=True):
     checkpoint = load_checkpoint(FileTree().get_its_num_dir(0, it), pre)
-    for index, node in enumerate(checkpoint.nodes_discrete):
-        checkpoint.No[node] = checkpoint.results[index, -1]
+    rows = ordered_measurements(checkpoint.nodes_scaled, checkpoint.results)
+    checkpoint.No.update(zip(checkpoint.nodes_discrete, rows[:, -1]))
 
     scaled, nodes, pending, boundary = new_follow_step(
         checkpoint.No, checkpoint.Cu_add, checkpoint.Cu,

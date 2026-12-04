@@ -1,6 +1,8 @@
 import faulthandler
 import pickle as pkl
 import time
+import sys
+from checkpoint_io import load_checkpoint
 
 import numpy as np
 from neuron import h
@@ -17,12 +19,11 @@ if __name__ == "__main__":
     pc = h.ParallelContext()
     faulthandler.enable()
     h.load_file("nrngui.hoc")
-    Iteration_path = ft.FileTree().get_its_num_dir(0, 5)
-    Iteration_file = "next_step.pkl"
-    with open(f"{Iteration_path}/{Iteration_file}", "rb") as f:
-        Old_Iteration = pkl.load(f)
+    iteration = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+    selector = sys.argv[2] if len(sys.argv) > 2 else "next_step.pkl"
+    Iteration_path = ft.FileTree().get_its_num_dir(0, iteration)
+    Old_Iteration = load_checkpoint(Iteration_path, selector)
 
-    iteration_identity = Old_Iteration.it_step
     SIM_NAME = "network_simulations_3D"
 
     t_start = time.perf_counter()

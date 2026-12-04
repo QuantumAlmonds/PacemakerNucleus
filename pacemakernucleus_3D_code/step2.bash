@@ -5,7 +5,5 @@
 #SBATCH --mem=10Gb
 #SBATCH -J Split_Iteration
 
-module load neuron/develop
-source activate neuron-develop
-
-python Split_iteration.py 850980 5 8
+set -eu
+python Split_iteration.py "$1" "$2" "$3"

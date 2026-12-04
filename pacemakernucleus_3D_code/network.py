@@ -7,7 +7,19 @@ import PN_Modeling as pnm
 from oscillation import oscillation_frequency
 
 
-def network_func(arr):
+def sample_topology(rng):
+    """Draw the historical projection pattern using the supplied random generator."""
+    edges = []
+    for source in range(87):
+        pace = rng.sample(range(87), 6)
+        relay = rng.sample(range(87, 107), 7)
+        while source in pace:
+            pace = rng.sample(range(87), 6)
+        edges.extend((source, target) for target in pace + relay)
+    return edges
+
+
+def network_func(arr, edges=None):
     """Return (oscillation frequency, row index) for one [EK, gKp, gKr] input."""
     LoParameters = arr[0]
     results_index = arr[1]
@@ -47,8 +59,6 @@ def network_func(arr):
     # Topology Parameters
     n_pacemakers = 87
     n_relays = 20
-    n_p2p_projections = 6
-    n_p2r_projections = 7
     # Duration Parameters
     T_STOP = 100  # (ms)
     # Object storage
@@ -56,26 +66,11 @@ def network_func(arr):
     relay_cells = []
     pace_network_graph = pnm.Graph()
 
-    # Build Synapse Adjacency List and initialize cell objects.
+    for source, target in sample_topology(rdm) if edges is None else edges:
+        pace_network_graph.add_edge([source, target])
     for i in range(n_pacemakers + n_relays):
-        # num vertices = num cells in network
         pace_network_graph.add_vertex(i)
-        if i < n_pacemakers:  # LOOKING AT A PACEMAKER CELL
-            p_p_projections = rdm.sample(range(0, n_pacemakers),
-                                         n_p2p_projections)
-            p_r_projections = rdm.sample(range(n_pacemakers,
-                                               n_relays + n_pacemakers),
-                                         n_p2r_projections)
-
-            while i in p_p_projections:  # DON'T WANT TO SYNAPSE ONTO SELF
-                p_p_projections = rdm.sample(range(0, n_pacemakers),
-                                             n_p2p_projections)
-
-            # Now have 2 unique lists of all cells that cell #i synapses to.
-            # Add cell i's projections to graph
-            all_projections = p_p_projections + p_r_projections
-            for proj in all_projections:
-                pace_network_graph.add_edge([i, proj])
+        if i < n_pacemakers:
             pacemaker_cells.append(
                 pnm.PacemakerCell([ek, ena, ps_EL, ps_gNa, ps_gK, ps_gL, J],
                                   [ek, ena, pa_EL, pa_gNa, pa_gK, pa_gL, M],
