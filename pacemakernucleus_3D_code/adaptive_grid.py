@@ -3,6 +3,7 @@
 Public results keep the tuple/dictionary checkpoint format. Temporary integer
 vertex IDs let adjacent cubes share vertices without constructing a dense grid.
 """
+from dataclasses import dataclass
 from itertools import product
 from operator import index
 
@@ -103,9 +104,10 @@ def initialize(sol_range, num_div):
 def new_iteration(results, nodes_discrete, No_old, Cu, num_div, sol_range, it_step):
     """Bisect cells whose sampled corners bracket zero and request new vertices."""
     values = {tuple(int(i) * 2 for i in node): value for node, value in No_old.items()}
-    if len(results) != len(nodes_discrete):
-        raise ValueError("One frequency is required per sampled node")
-    values.update(zip(nodes_discrete, results[:, -1]))
+    current = _Lattice(sol_range, num_div, it_step)
+    points = np.asarray(nodes_discrete).reshape(-1, current.dimension) * current.spacing + current.lower
+    rows = ordered_measurements(points, results)
+    values.update(zip(nodes_discrete, rows[:, -1]))
     lattice = _Lattice(sol_range, num_div, it_step + 1)
     origins = [cube[0] for cube in Cu if _brackets(cube, values)]
     parents = np.asarray(origins, dtype=np.int64).reshape(-1, lattice.dimension) * 2
@@ -149,3 +151,107 @@ def new_follow_step(No, Cu_add, Cu_br, sol_range, num_div, it_step):
     pending = missing[patch.indices].any(axis=0)
     scaled, discrete = patch.points(missing)
     return scaled, discrete, patch.cubes(pending), tuple(boundary)
+
+
+def ordered_measurements(requested, measurements):
+    """Match rows [physical coordinates..., value] to the exact requested vertices."""
+    rows = np.asarray(measurements, dtype=float)
+    requested = np.asarray(requested, dtype=float)
+    if rows.shape != (len(requested), requested.shape[1] + 1):
+        raise ValueError("Expected one coordinate/value row for each requested vertex")
+    if not np.isfinite(rows).all():
+        raise ValueError("Measurement coordinates and values must be finite")
+    if not len(rows):
+        return rows
+    # Sort only when a worker delivered a different order; requests from a grid
+    # always contain distinct vertices.
+    if np.array_equal(requested, rows[:, :-1]):
+        return rows
+    by_point = {tuple(row[:-1]): row for row in rows}
+    if len(by_point) != len(rows):
+        raise ValueError("Duplicate measurement coordinates")
+    try:
+        return np.stack([by_point[tuple(point)] for point in requested])
+    except KeyError as missing:
+        raise ValueError(f"Missing requested coordinate {missing.args[0]} or unexpected coordinate") from None
+
+
+@dataclass
+class Refinement:
+    """All coordinates and cubes refer to level; prior_values uses level - 1."""
+    bounds: tuple
+    divisions: tuple
+    level: int
+    coordinates: np.ndarray
+    vertices: tuple
+    cubes: tuple
+    prior_values: dict
+
+    @classmethod
+    def start(cls, *, bounds, divisions):
+        coordinates, vertices, cubes = initialize(bounds, divisions)
+        return cls(tuple(bounds), tuple(divisions), 0, coordinates, vertices, cubes, {})
+
+    def refine(self, measurements):
+        coordinates, vertices, values, cubes = new_iteration(
+            measurements, self.vertices, self.prior_values, self.cubes,
+            self.divisions, self.bounds, self.level)
+        return Refinement(self.bounds, self.divisions, self.level + 1, coordinates,
+                          vertices, cubes, values)
+
+
+@dataclass
+class Surface:
+    """Fixed-resolution frontier. Values are keyed by integer lattice vertex."""
+    bounds: tuple
+    divisions: tuple
+    level: int
+    values: dict
+    coordinates: np.ndarray
+    vertices: tuple
+    pending: tuple
+    boundary: tuple
+
+    @classmethod
+    def from_seed(cls, *, bounds, divisions, level, cube, values):
+        coords, nodes, pending, boundary = _connected_step(values, (cube,), (), bounds, divisions, level)
+        return cls(tuple(bounds), tuple(divisions), level, dict(values), coords, nodes, pending, boundary)
+
+    def advance(self, measurements):
+        rows = ordered_measurements(self.coordinates, measurements)
+        values = self.values.copy()
+        values.update(zip(self.vertices, rows[:, -1]))
+        coords, vertices, pending, boundary = _connected_step(
+            values, self.pending, self.boundary, self.bounds, self.divisions, self.level)
+        return Surface(self.bounds, self.divisions, self.level, values, coords, vertices, pending, boundary)
+
+
+def _connected_step(values, pending, boundary, bounds, divisions, level):
+    """A neighbor can already have four sampled corners when two fronts meet."""
+    lattice = _Lattice(bounds, divisions, level)
+    visited = {cube[0] for cube in boundary}
+    found = list(boundary)
+    waiting = {}
+    requests = {}
+    queue = list(pending)
+    while queue:
+        cube = queue.pop()
+        origin = cube[0]
+        if origin in visited:
+            continue
+        visited.add(origin)
+        missing = [p for p in cube if p not in values]
+        if missing:
+            waiting[origin] = cube
+            requests.update(dict.fromkeys(missing))
+        elif _brackets(cube, values):
+            found.append(cube)
+            for axis, limit in enumerate(lattice.limits):
+                for direction in (-1, 1):
+                    neighbor = list(origin)
+                    neighbor[axis] += direction
+                    if 0 <= neighbor[axis] < limit and tuple(neighbor) not in visited:
+                        queue.append(tuple(map(tuple, (lattice.corners + neighbor).tolist())))
+    nodes = tuple(requests)
+    coords = np.asarray(nodes).reshape(-1, lattice.dimension) * lattice.spacing + lattice.lower
+    return coords, nodes, tuple(waiting.values()), tuple(found)

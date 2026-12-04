@@ -2,6 +2,44 @@
 
 This project maps the boundary of sustained oscillations in a simulated neural network. Interval bisection refines the grid where neighboring samples differ in sign. Surface following extends that boundary at the final grid resolution.
 
+## Try the grid in one minute
+
+With Python 3.9–3.12 and Make available, run these commands from the checkout.
+The timed example starts after NumPy is installed.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install numpy==2.0.2
+make example
+make grid-test
+```
+
+Open `build/circle.svg`. Blue squares are sampled cells that cross zero. The brown
+line is the exact unit circle. The example compares the recovered cells with an
+independent scan of the entire final lattice.
+
+![Crossing cells and exact unit circle](docs/circle.svg)
+
+## What does the boundary mean?
+
+Each point specifies a potassium reversal potential and two maximum potassium
+conductances. For that point the historical simulation draws connections among
+87 pacemaker and 20 relay cells. The detector selects the fastest somatic spike
+train from each population using its final interspike interval. Both trains must
+still be firing near the end of the simulation, and their rates must agree within
+the configured relative tolerance of 50%. A positive result records the relay
+rate in hertz. A small negative sentinel marks failure to meet the criterion.
+
+A crossing cell contains neighboring parameter samples with different labels.
+Historically, neighboring samples could also have different wiring. The mapped
+boundary therefore describes the observed classifications under that sampling
+procedure. A label change alone cannot establish a parameter threshold for a
+particular fixed network or estimate an oscillation probability. The fastest-cell
+rule and tolerance are operational choices inherited from the detector; their
+biological calibration is undocumented. A [paired wiring experiment](docs/wiring.md)
+examines the sensitivity of one archived crossing by holding each wiring realization
+fixed across three coordinates.
+
 ## Repository guide
 
 | Location | Purpose |

@@ -8,3 +8,10 @@ test:
 
 benchmark:
 	$(PYTHON) $(MODEL_DIR)/benchmark_grid.py --side $(SIDE) --repeats 5
+
+.PHONY: example grid-test
+example:
+	$(PYTHON) $(MODEL_DIR)/circle_example.py
+
+grid-test:
+	PYTHONPATH=$(MODEL_DIR) $(PYTHON) -m unittest test_adaptive_workflow.GridTests
