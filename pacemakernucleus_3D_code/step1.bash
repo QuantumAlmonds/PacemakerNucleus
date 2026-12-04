@@ -5,4 +5,4 @@
 #SBATCH -J Initialize_grid
 
 set -eu
-python Initialize_grid.py
+python "${PACEMAKER_MODEL_DIR:-.}/Initialize_grid.py"

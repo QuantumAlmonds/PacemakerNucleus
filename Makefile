@@ -14,4 +14,4 @@ example:
 	$(PYTHON) $(MODEL_DIR)/circle_example.py
 
 grid-test:
-	PYTHONPATH=$(MODEL_DIR) $(PYTHON) -m unittest test_adaptive_workflow.GridTests
+	PYTHONPATH=$(MODEL_DIR) $(PYTHON) -m unittest test_adaptive_workflow.GridTests test_submission

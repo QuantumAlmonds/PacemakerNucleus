@@ -1,5 +1,9 @@
 """Compare a planar 3-D patch with the pre-refactor revision on identical inputs."""
 import argparse
+import json
+import platform
+import resource
+import sys
 import contextlib
 import hashlib
 import io
@@ -75,40 +79,93 @@ def checkpoint_patch(stage, path):
     return samples, cubes, (), bounds, divisions, step
 
 
-def compare(stage, args, label, repeats):
-    function = 'new_iteration' if stage == 'bisection' else 'new_follow_step'
-    durations = []
-    for run in range(repeats):
-        elapsed, actual = timed(getattr(adaptive_grid, function), args)
-        durations.append(elapsed)
-        if run + 1 < repeats:
-            del actual
-    fast = median(durations)
-    slow, expected = timed(original(function), args)
-    # Ordering may differ. Compare physical coordinates paired to each vertex,
-    # all cube corner tuples, the frequency map and the accumulated boundary.
-    assert all(len(a) == len(b) for a, b in zip(actual, expected))
-    assert dict(zip(actual[1], map(tuple, actual[0]))) == dict(zip(expected[1], map(tuple, expected[0])))
-    if stage == 'bisection':
-        assert actual[2] == expected[2]
+def fingerprint(stage, result):
+    """Hash canonical numerical outputs after timing, retaining cell corner order."""
+    scaled, nodes, third, cubes = result
+    digest = hashlib.sha256()
+
+    def include(array):
+        data = np.asarray(array, dtype="<f8")
+        digest.update(str(data.shape).encode())
+        digest.update(data.tobytes())
+
+    if nodes:
+        rows = np.column_stack((nodes, scaled))
+        include(rows[np.lexsort(np.asarray(nodes).T[::-1])])
+    if stage == "bisection":
+        include([(*key, third[key]) for key in sorted(third)])
     else:
-        assert set(actual[2]) == set(expected[2])
-    assert set(actual[3]) == set(expected[3])
-    print(f'{stage} {label}: {slow:.4f}s -> {fast:.4f}s ({slow/fast:.1f}x)', flush=True)
+        include(sorted(third))
+    include(sorted(cubes))
+    return digest.hexdigest()
 
 
-if __name__ == '__main__':
+def inputs(options, stage):
+    if options.checkpoint:
+        return checkpoint_patch(stage, options.checkpoint)
+    if options.fixture:
+        fixture = json.loads(options.fixture.read_text())
+        bounds, div = fixture["bounds"], fixture["divisions"]
+        scaled, nodes, cubes = adaptive_grid.initialize(bounds, div)
+        samples = {tuple(row[:-1]): row[-1] for row in fixture["samples"]}
+        values = {p: samples[tuple(x)] for p, x in zip(nodes, scaled)}
+        if stage == "bisection":
+            return np.column_stack((scaled, list(values.values()))), nodes, {}, cubes, div, bounds, 0
+        return values, cubes, (), bounds, div, 0
+    return planar_patch(stage, options.side)
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--checkpoint', type=Path, help='trusted completed iteration pickle')
-    parser.add_argument('--side', type=int, default=32)
-    parser.add_argument('--stage', choices=['bisection', 'following', 'both'], default='both')
-    parser.add_argument('--repeats', type=int, default=1,
-                        help='number of optimized runs to take the median of (baseline runs once)')
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--checkpoint", type=Path)
+    source.add_argument("--fixture", type=Path)
+    parser.add_argument("--side", type=int, default=32)
+    parser.add_argument("--stage", choices=["bisection", "following", "both"], default="both")
+    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--baseline-repeats", type=int, default=3)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--worker", choices=["baseline", "optimized"], help=argparse.SUPPRESS)
     options = parser.parse_args()
-    if options.repeats < 1 or options.side < 1:
-        parser.error('--repeats and --side must be positive')
-    for stage in (['bisection', 'following'] if options.stage == 'both' else [options.stage]):
-        if options.checkpoint:
-            compare(stage, checkpoint_patch(stage, options.checkpoint), options.checkpoint.name, options.repeats)
-        else:
-            compare(stage, planar_patch(stage, options.side), f'{options.side}x{options.side}', options.repeats)
+    if min(options.side, options.repeats, options.baseline_repeats) < 1:
+        parser.error("counts must be positive")
+    if options.worker:
+        args = inputs(options, options.stage)
+        name = "new_iteration" if options.stage == "bisection" else "new_follow_step"
+        function = original(name) if options.worker == "baseline" else getattr(adaptive_grid, name)
+        elapsed, result = timed(function, args)
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        print(json.dumps(dict(seconds=elapsed, peak_rss_bytes=peak if sys.platform == "darwin" else peak*1024,
+                              digest=fingerprint(options.stage, result), requested=len(result[1]),
+                              cubes=len(args[3] if options.stage == "bisection" else args[1]))))
+        return
+    report = dict(platform=platform.platform(), processor=platform.processor(), python=platform.python_version(),
+                  numpy=np.__version__, source=str(options.fixture or options.checkpoint or f"plane-{options.side}"),
+                  stages={})
+    for stage in (["bisection", "following"] if options.stage == "both" else [options.stage]):
+        observations = {}
+        for engine, count in (("baseline", options.baseline_repeats), ("optimized", options.repeats)):
+            cmd = [sys.executable, __file__, "--worker", engine, "--stage", stage, "--side", str(options.side)]
+            if options.checkpoint:
+                cmd += ["--checkpoint", str(options.checkpoint)]
+            if options.fixture:
+                cmd += ["--fixture", str(options.fixture)]
+            observations[engine] = []
+            for trial in range(1, count + 1):
+                print(f"{stage} {engine} {trial}/{count} started", flush=True)
+                row = json.loads(subprocess.check_output(cmd))
+                observations[engine].append(row)
+                print(f"  {row['seconds']:.4f} s, peak {row['peak_rss_bytes'] / 2**20:.1f} MiB", flush=True)
+        if len({r["digest"] for group in observations.values() for r in group}) != 1:
+            raise ValueError(f"Output equivalence failed for {stage}")
+        observations["speedup"] = (median(r["seconds"] for r in observations["baseline"]) /
+                                   median(r["seconds"] for r in observations["optimized"]))
+        report["stages"][stage] = observations
+        print(f"{stage}: {observations['speedup']:.1f}x", flush=True)
+        if options.output:
+            options.output.parent.mkdir(parents=True, exist_ok=True)
+            options.output.write_text(json.dumps(report, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

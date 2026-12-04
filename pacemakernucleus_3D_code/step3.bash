@@ -5,4 +5,4 @@
 #SBATCH -J SimulateSplits
 
 set -eu
-mpirun -n "$SLURM_NTASKS" python sim_network_split.py "$SLURM_ARRAY_TASK_ID" "$1" "$SLURM_ARRAY_JOB_ID" "$2"
+mpirun -n "$SLURM_NTASKS" python "${PACEMAKER_MODEL_DIR:-.}/sim_network_split.py" "$SLURM_ARRAY_TASK_ID" "$1" "$SLURM_ARRAY_JOB_ID" "$2"

@@ -6,4 +6,4 @@
 #SBATCH -J New_Iteration
 
 set -eu
-python generate_new_it.py "$1" "$2"
+python "${PACEMAKER_MODEL_DIR:-.}/generate_new_it.py" "$1" "$2"

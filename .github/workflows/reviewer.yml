@@ -1,0 +1,31 @@
+name: Reviewer checkout
+on: [push, pull_request]
+jobs:
+  grid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.0.2
+      - run: make example grid-test PYTHON=python
+      - run: python tools/check_links.py
+      - run: python pacemakernucleus_3D_code/benchmark_grid.py --fixture examples/fixtures/coarse-grid.json --baseline-repeats 1 --repeats 1
+  simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install -r requirements.txt
+          mkdir -p .venv/share/pacemaker
+          (cd .venv/share/pacemaker && nrnivmodl ../../../pacemakernucleus_3D_code/HalfGap.mod)
+          make test
+          python tools/smoke_workflow.py

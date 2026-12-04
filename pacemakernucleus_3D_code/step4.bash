@@ -6,4 +6,4 @@
 #SBATCH -J Aggregate_Results
 
 set -eu
-python aggregate_results.py "$1" "$2" "$3"
+python "${PACEMAKER_MODEL_DIR:-.}/aggregate_results.py" "$1" "$2" "$3"

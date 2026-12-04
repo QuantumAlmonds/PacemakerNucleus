@@ -19,6 +19,10 @@ class _Lattice:
         self.limits = np.array([size - 1 for size in self.shape], dtype=np.int64)
         self.dimension = len(self.shape)
         bounds = np.asarray(sol_range, dtype=float)
+        if bounds.shape != (self.dimension, 2) or not np.isfinite(bounds).all():
+            raise ValueError("Provide two finite bounds per grid axis")
+        if np.any(bounds[:, 0] == bounds[:, 1]):
+            raise ValueError("Each axis must have a nonzero physical extent")
         self.lower = bounds[:, 0]
         self.spacing = (bounds[:, 1] - self.lower) / self.limits
         self.corners = np.array(list(product((0, 1), repeat=self.dimension)))
@@ -46,7 +50,7 @@ class _Lattice:
 class _Patch:
     """Index shared corners once for coordinate output and cube reconstruction."""
 
-    def __init__(self, lattice, origins):
+    def __init__(self, lattice, origins, dense_factor=4):
         self.lattice = lattice
         offsets = lattice.offsets
         self.indices = np.empty((len(offsets), len(origins)), dtype=np.intp)
@@ -55,7 +59,7 @@ class _Patch:
             span = int(origins.max() + offsets[-1] - base + 1)
         else:
             base, span = 0, 0
-        if not lattice.wide and span <= 4 * self.indices.size:
+        if not lattice.wide and span <= dense_factor * self.indices.size:
             # Locally dense patches can index directly into a bounded table.
             origins = origins - base
             present = np.zeros(span, dtype=bool)
@@ -139,18 +143,22 @@ def new_follow_step(No, Cu_add, Cu_br, sol_range, num_div, it_step):
                 seen.add(cube[0])
                 boundary.append(cube)
 
+    candidates = _neighbor_ids(lattice, frontier)
+    patch = _Patch(lattice, candidates)
+    missing = np.fromiter((node not in No for node in patch.nodes), bool, count=len(patch.nodes))
+    pending = missing[patch.indices].any(axis=0)
+    scaled, discrete = patch.points(missing)
+    return scaled, discrete, patch.cubes(pending), tuple(boundary)
+
+
+def _neighbor_ids(lattice, frontier):
     origins = np.asarray(frontier, dtype=np.int64).reshape(-1, lattice.dimension)
     ids = lattice.ids(origins)
     neighbors = []
     for axis, stride in enumerate(lattice.strides):
         neighbors.append(ids[origins[:, axis] > 0] - stride)
         neighbors.append(ids[origins[:, axis] + 1 < lattice.limits[axis]] + stride)
-    candidates = np.unique(np.concatenate(neighbors))
-    patch = _Patch(lattice, candidates)
-    missing = np.fromiter((node not in No for node in patch.nodes), bool, count=len(patch.nodes))
-    pending = missing[patch.indices].any(axis=0)
-    scaled, discrete = patch.points(missing)
-    return scaled, discrete, patch.cubes(pending), tuple(boundary)
+    return np.unique(np.concatenate(neighbors))
 
 
 def ordered_measurements(requested, measurements):
@@ -214,6 +222,18 @@ class Surface:
 
     @classmethod
     def from_seed(cls, *, bounds, divisions, level, cube, values):
+        lattice = _Lattice(bounds, divisions, level)
+        corners = np.asarray(cube)
+        if corners.shape != lattice.corners.shape or not np.array_equal(
+                corners, corners[0] + lattice.corners):
+            raise ValueError("Seed must be one cube in binary corner order")
+        if (corners < 0).any() or (corners > lattice.limits).any() or (corners != corners.astype(int)).any():
+            raise ValueError("Seed corners must be integer vertices inside the lattice")
+        cube = tuple(map(tuple, corners.astype(int).tolist()))
+        if any(node not in values for node in cube):
+            raise ValueError("Seed requires measurements at all its corners")
+        if not all(np.isfinite(value) for value in values.values()):
+            raise ValueError("Seed measurements must be finite")
         coords, nodes, pending, boundary = _connected_step(values, (cube,), (), bounds, divisions, level)
         return cls(tuple(bounds), tuple(divisions), level, dict(values), coords, nodes, pending, boundary)
 
@@ -227,31 +247,36 @@ class Surface:
 
 
 def _connected_step(values, pending, boundary, bounds, divisions, level):
-    """A neighbor can already have four sampled corners when two fronts meet."""
+    """Classify fully sampled neighbors immediately when surface fronts meet."""
     lattice = _Lattice(bounds, divisions, level)
     visited = {cube[0] for cube in boundary}
     found = list(boundary)
-    waiting = {}
-    requests = {}
-    queue = list(pending)
-    while queue:
-        cube = queue.pop()
-        origin = cube[0]
-        if origin in visited:
-            continue
-        visited.add(origin)
-        missing = [p for p in cube if p not in values]
-        if missing:
-            waiting[origin] = cube
-            requests.update(dict.fromkeys(missing))
-        elif _brackets(cube, values):
+    frontier = []
+    for cube in pending:
+        visited.add(cube[0])
+        if _brackets(cube, values):
             found.append(cube)
-            for axis, limit in enumerate(lattice.limits):
-                for direction in (-1, 1):
-                    neighbor = list(origin)
-                    neighbor[axis] += direction
-                    if 0 <= neighbor[axis] < limit and tuple(neighbor) not in visited:
-                        queue.append(tuple(map(tuple, (lattice.corners + neighbor).tolist())))
+            frontier.append(cube[0])
+
+    requests = {}
+    waiting = []
+    while frontier:
+        candidates = _neighbor_ids(lattice, frontier)
+        origins = zip(*(axis.tolist() for axis in lattice.axes(candidates)))
+        unseen = np.fromiter((origin not in visited for origin in origins), bool, count=len(candidates))
+        patch = _Patch(lattice, candidates[unseen])
+        missing = np.fromiter((node not in values for node in patch.nodes), bool, count=len(patch.nodes))
+        needs_samples = missing[patch.indices].any(axis=0)
+        requests.update(dict.fromkeys(patch.nodes[missing]))
+        incomplete = patch.cubes(needs_samples)
+        waiting.extend(incomplete)
+        visited.update(cube[0] for cube in incomplete)
+        frontier = []
+        for cube in patch.cubes(~needs_samples):
+            visited.add(cube[0])
+            if _brackets(cube, values):
+                frontier.append(cube[0])
+                found.append(cube)
     nodes = tuple(requests)
     coords = np.asarray(nodes).reshape(-1, lattice.dimension) * lattice.spacing + lattice.lower
-    return coords, nodes, tuple(waiting.values()), tuple(found)
+    return coords, nodes, tuple(waiting), tuple(found)

@@ -6,4 +6,4 @@
 #SBATCH -J Split_Iteration
 
 set -eu
-python Split_iteration.py "$1" "$2" "$3"
+python "${PACEMAKER_MODEL_DIR:-.}/Split_iteration.py" "$1" "$2" "$3"

@@ -6,4 +6,4 @@
 #SBATCH -J New_Follow_Step
 
 set -eu
-mpirun -n "$SLURM_NTASKS" python run_follow.py "$1" "$2"
+mpirun -n "$SLURM_NTASKS" python "${PACEMAKER_MODEL_DIR:-.}/run_follow.py" "$1" "$2"

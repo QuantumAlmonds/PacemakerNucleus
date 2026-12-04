@@ -1,0 +1,72 @@
+{
+  "platform": "macOS-26.6.2-x86_64-i386-64bit",
+  "processor": "i386",
+  "python": "3.9.6",
+  "numpy": "2.0.2",
+  "source": "plane-160",
+  "stages": {
+    "bisection": {
+      "baseline": [
+        {
+          "seconds": 444.847646126,
+          "peak_rss_bytes": 457777152,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        },
+        {
+          "seconds": 520.847027181,
+          "peak_rss_bytes": 390795264,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        },
+        {
+          "seconds": 680.921761916,
+          "peak_rss_bytes": 319922176,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        }
+      ],
+      "optimized": [
+        {
+          "seconds": 0.438442171,
+          "peak_rss_bytes": 170532864,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        },
+        {
+          "seconds": 0.468598932,
+          "peak_rss_bytes": 170532864,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        },
+        {
+          "seconds": 0.44164018600000005,
+          "peak_rss_bytes": 170688512,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        },
+        {
+          "seconds": 0.47044662499999995,
+          "peak_rss_bytes": 170868736,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        },
+        {
+          "seconds": 0.582236106,
+          "peak_rss_bytes": 170909696,
+          "digest": "31654d77b893f0cd3140841c329058e575ce04fbbeae81f447af0e0572dee85f",
+          "requested": 257281,
+          "cubes": 25600
+        }
+      ],
+      "speedup": 1111.4985366227852
+    }
+  }
+}

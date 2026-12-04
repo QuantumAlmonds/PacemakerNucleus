@@ -6,4 +6,4 @@
 #SBATCH -J New_Follow_Step
 
 set -eu
-python gen_follow_step.py "$1" "$2"
+python "${PACEMAKER_MODEL_DIR:-.}/gen_follow_step.py" "$1" "$2"

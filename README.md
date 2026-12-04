@@ -65,14 +65,27 @@ mkdir -p .venv/share/pacemaker
 
 The pinned packages were tested with Python 3.9.6. Set `PACEMAKER_ROOT` to select the directory for simulation checkpoints. The default is the original Discovery scratch directory.
 
-The adaptive grid module implements interval bisection and surface following using NumPy. To time both algorithms and compare their requested coordinates, frequencies and cubes with the original code, run either command below. The first constructs a planar 3-D patch. The second reads a trusted, completed iteration checkpoint. Both use existing frequencies and time only grid operations.
+Run the full regression suite with `make test`. Run the single-worker checkpoint
+workflow with `.venv/bin/python tools/smoke_workflow.py`. On the cluster each
+split operation emits a checkpoint and immutable batch ID; the
+[Slurm submission guide](docs/discovery-workflow.md) shows how to pass both
+through a run via receipts.
+
+## Performance
+
+On the archived iteration-5 workload, median bisection time fell from 377.4 s to 0.398 s.
+Median surface-following time fell from 51.9 s to 0.203 s. The algorithm indexes shared vertices once and assembles neighboring cells in
+batches. The [performance report](docs/performance.md) gives the independent-process
+replications, peak memory, output checks, and limits of the dense-index heuristic.
+
+Run a small archived workload on any full Git clone:
 
 ```bash
-python pacemakernucleus_3D_code/benchmark_grid.py --side 32 --repeats 5
-python pacemakernucleus_3D_code/benchmark_grid.py --checkpoint "/path/to/post_sim_iteration.pkl"
-make test
+.venv/bin/python pacemakernucleus_3D_code/benchmark_grid.py --fixture examples/fixtures/coarse-grid.json
 ```
 
-The large-patch stress tests use `--stage bisection --side 160 --repeats 5` and `--stage following --side 128 --repeats 5`. On the local Intel Mac, the original and optimized bisection times were 651.4 s and 0.568 s. Surface following took 194.5 s and 0.117 s, using the faster of two original measurements. Optimized stress-test times are medians of five calls. On the archived iteration-5 checkpoint, a paired run measured 392.5 s and 0.701 s for bisection, and 25.79 s and 0.161 s for following. Workload size and the shape of the sampled region affect the speedup.
-
-Each split operation records a unique batch ID in its checkpoint. Use `sbatch step3.bash BATCH_ID` to pin workers to the printed batch ID when jobs overlap. With no argument, workers use the active batch for that iteration. Pass the timestamp printed by the split step to aggregation. When resuming a batch created with the older code, rerun the split and worker steps from its original pre-split checkpoint. Existing completed checkpoints can be refined directly.
+The fixture includes 80 archived measurements and their provenance. Benchmarks
+read pinned baseline source blobs from Git history; shallow clones and source
+ZIP downloads may omit those objects. See the [grid API](docs/grid-api.md) for
+coordinate conventions and the distinction between historical frontier scheduling
+and the public connected-surface interface.

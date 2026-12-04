@@ -17,6 +17,35 @@ from split_batch import collect_results, write_pickle
 
 
 class GridTests(unittest.TestCase):
+    def test_coordinate_validation(self):
+        from adaptive_grid import Refinement
+        grid = Refinement.start(bounds=[(-1, 1)], divisions=[2])
+        rows = np.column_stack((grid.coordinates, [-1, -1, 1]))
+        expected = grid.refine(rows)
+        actual = grid.refine(rows[::-1])
+        self.assertEqual(expected.prior_values, actual.prior_values)
+        self.assertEqual(expected.cubes, actual.cubes)
+        for invalid in (rows[[0, 0, 2]], rows[:2], rows + [10, 0],
+                        rows * [1, np.nan], np.array([[0.], [1.], [2.]])):
+            with self.assertRaises(ValueError):
+                grid.refine(invalid)
+
+    def test_seed_measurements(self):
+        from adaptive_grid import Surface
+        cube = ((0,), (1,))
+        for values in ({(0,): -1}, {(0,): -1, (1,): np.nan}):
+            with self.assertRaises(ValueError):
+                Surface.from_seed(bounds=((0, 1),), divisions=(1,), level=0,
+                                  cube=cube, values=values)
+
+    def test_single_seed_matches_circle_oracle(self):
+        from circle_example import run
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "circle.svg"
+            run(path)
+            self.assertEqual(path.read_bytes(), (Path(__file__).resolve().parents[1] /
+                                                 "docs/circle.svg").read_bytes())
+
     def test_refines_only_crossing_cells(self):
         for dimension in (1, 2, 3, 4):
             divisions = [2] * dimension

@@ -1,0 +1,135 @@
+{
+  "platform": "macOS-26.6.2-x86_64-i386-64bit",
+  "processor": "i386",
+  "python": "3.9.6",
+  "numpy": "2.0.2",
+  "source": "examples/fixtures/coarse-grid.json",
+  "stages": {
+    "bisection": {
+      "baseline": [
+        {
+          "seconds": 0.004859456000000012,
+          "peak_rss_bytes": 23396352,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.004799916000000015,
+          "peak_rss_bytes": 23363584,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.005068868000000004,
+          "peak_rss_bytes": 23363584,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        }
+      ],
+      "optimized": [
+        {
+          "seconds": 0.0006881090000000201,
+          "peak_rss_bytes": 22786048,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0006953829999999939,
+          "peak_rss_bytes": 22667264,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0006950559999999995,
+          "peak_rss_bytes": 23183360,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0010057529999999981,
+          "peak_rss_bytes": 22982656,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0006933179999999983,
+          "peak_rss_bytes": 23232512,
+          "digest": "9cf4ada13b7d5e30ab467667211d07c5b02e1d9ec605c4cdb0ebb32637444b82",
+          "requested": 197,
+          "cubes": 36
+        }
+      ],
+      "speedup": 6.991459680946594
+    },
+    "following": {
+      "baseline": [
+        {
+          "seconds": 0.006216916000000017,
+          "peak_rss_bytes": 23535616,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.006247079000000044,
+          "peak_rss_bytes": 23572480,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.005948791000000009,
+          "peak_rss_bytes": 23121920,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        }
+      ],
+      "optimized": [
+        {
+          "seconds": 0.0010202309999999826,
+          "peak_rss_bytes": 23076864,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0005528540000000193,
+          "peak_rss_bytes": 23212032,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0005519730000000111,
+          "peak_rss_bytes": 23277568,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0005766859999999929,
+          "peak_rss_bytes": 23240704,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        },
+        {
+          "seconds": 0.0005517679999999803,
+          "peak_rss_bytes": 22900736,
+          "digest": "56e4e3d22d23b50ddab2b5733b37165d5cdd5b59a1c2c4cf07367ea4a7b976bc",
+          "requested": 0,
+          "cubes": 36
+        }
+      ],
+      "speedup": 11.245131626070897
+    }
+  }
+}

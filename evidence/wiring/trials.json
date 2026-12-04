@@ -1,0 +1,141 @@
+{
+  "commit": "fcea03be39a3a45d62cec6d4de7527bf8f88145f",
+  "python": "3.9.6",
+  "numpy": "2.0.2",
+  "neuron": "9.0.1",
+  "platform": "macOS-26.6.2-x86_64-i386-64bit",
+  "edge_rule": "Lexicographically first physical vertex followed by first positive-axis adjacent vertex of opposite label, in EK, gKp, gKr axis order.",
+  "source_sha256": "4dca33e56ea7ccd7483f85e4ef2cebd61e929405873720b18c79ab6ae7bf6d57",
+  "coordinates": [
+    [
+      -100.0,
+      0.03333333333333333,
+      0.03333333333333333
+    ],
+    [
+      -87.5,
+      0.03333333333333333,
+      0.03333333333333333
+    ],
+    [
+      -75.0,
+      0.03333333333333333,
+      0.03333333333333333
+    ]
+  ],
+  "detector": {
+    "stop_ms": 100,
+    "relative_tolerance": 0.5,
+    "last_spike_after_ms": 59.666666666666664,
+    "sentinel": -1e-15
+  },
+  "trials": [
+    {
+      "seed": 0,
+      "edges": "edges-0.json",
+      "sha256": "22aa65ac440a5a5b2600f44ea50d2bb1053f76f331ab9702b400891fdfe49577",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.851635868064
+      ]
+    },
+    {
+      "seed": 1,
+      "edges": "edges-1.json",
+      "sha256": "64d45ce1d525d213d2ca66097ebad87665a792168cb9e35046d5dfcda1d7677e",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.74421253918007
+      ]
+    },
+    {
+      "seed": 2,
+      "edges": "edges-2.json",
+      "sha256": "09f102e2968ed234e00e79b72962dd61be412e66a5d50a6cc0786ce4e9e27369",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.71676912023665
+      ]
+    },
+    {
+      "seed": 3,
+      "edges": "edges-3.json",
+      "sha256": "312e015aa074f8b2917cd6b9fbe40eb9eaf5b1cc1211b3c7ed33b385554e483a",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.73897397568123
+      ]
+    },
+    {
+      "seed": 4,
+      "edges": "edges-4.json",
+      "sha256": "4b0a239b099e4869e54dc7054be8ec29346871628dd34fb8572fbb874b79b3e1",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.8124198482668
+      ]
+    },
+    {
+      "seed": 5,
+      "edges": "edges-5.json",
+      "sha256": "14c25a0ec17f84963e1654b4aa2920071c9c12b7d5d1efcea73218328e90ea6b",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.73716006079812
+      ]
+    },
+    {
+      "seed": 6,
+      "edges": "edges-6.json",
+      "sha256": "89b3a85b644a4571864c3760433cc73841d93e037600069dcf46e5cc7be003b1",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.64247999165687
+      ]
+    },
+    {
+      "seed": 7,
+      "edges": "edges-7.json",
+      "sha256": "d4f7223baca6fc1d6eabd1b921743f6ca84b3afa0eccf499e036b0550188fcaf",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.6101492168316
+      ]
+    },
+    {
+      "seed": 8,
+      "edges": "edges-8.json",
+      "sha256": "1b38f3f73be403efb6eda6ae12866de531d885a99becb5030e3f5571c83ec479",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.64483015539622
+      ]
+    },
+    {
+      "seed": 9,
+      "edges": "edges-9.json",
+      "sha256": "1258fe6e76af437f327f3719c18fa360ad26df28f07069953f588de6252ce1e6",
+      "hz": [
+        -1e-15,
+        -1e-15,
+        139.80815737171508
+      ]
+    }
+  ],
+  "replay_hz": -1e-15,
+  "positive_counts": [
+    0,
+    0,
+    10
+  ],
+  "paired_endpoint_changes": 10
+}

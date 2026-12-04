@@ -6,4 +6,4 @@
 #SBATCH -J Initialize_grid
 
 set -eu
-python Initialize_Follow_Grid.py "$1" "$2" "$3"
+python "${PACEMAKER_MODEL_DIR:-.}/Initialize_Follow_Grid.py" "$1" "$2" "$3"
