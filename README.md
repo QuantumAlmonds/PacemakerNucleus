@@ -42,6 +42,14 @@ biological calibration is undocumented. A [paired wiring experiment](docs/wiring
 examines the sensitivity of one archived crossing by holding each wiring realization
 fixed across three coordinates.
 
+### Cross-sections of the oscillation boundary
+
+Interval bisection narrows the search to parameter combinations where neighboring samples differ on the sustained-oscillation criterion. These plots slice the sampled boundary at fixed potassium conductances. Each curve shows how the boundary varies with the potassium reversal potential ($E_K$). Color gives the simulated oscillation frequency in hertz. [Original figures on master](https://github.com/QuantumAlmonds/PacemakerNucleus/blob/b8b21b0f64af9015e8ebf87be766d2b1299e349e/README.md#example-surface)
+
+| (a) Fixed pacemaker conductance | (b) Fixed relay conductance |
+| --- | --- |
+| ![Vertical slices tracing relay conductance against potassium reversal potential at several fixed pacemaker conductances](docs/figures/pacemaker-conductance-section.png) | ![Horizontal slices tracing pacemaker conductance against potassium reversal potential at several fixed relay conductances](docs/figures/relay-conductance-section.png) |
+
 ## Repository guide
 
 | Location | Purpose |
